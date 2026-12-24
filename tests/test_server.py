@@ -233,6 +233,26 @@ class State(Base):
         self.assertEqual(self.request("/api/pick-folder", {})[1], {"path": str(self.kit), "reason": "kit"})
         self.assertEqual(self.request("/api/info")[1]["folder"], {"path": None, "reason": "missing"})
 
+    def test_an_unreachable_app_folder_does_not_break_the_window(self):
+        data = self.tmp / "local" / "RailwayOneClickKit"
+        data.mkdir(parents=True, exist_ok=True)
+        (data / "settings.json").write_text('{"appFolder":"\\\\\\\\no-such-host-rwkit\\\\share\\\\app"}', encoding="utf-8")
+        self.open_window()
+        status, info = self.request("/api/info")
+        self.assertEqual((status, info.get("folder")), (200, {"path": None, "reason": "missing"}))
+
+    def test_a_folder_that_cannot_be_saved_is_reported(self):
+        other = self.tmp / "other-app"
+        other.mkdir()
+        self.remember(self.app)
+        settings = self.tmp / "local" / "RailwayOneClickKit" / "settings.json"
+        os.chmod(settings, 0o444)
+        self.addCleanup(os.chmod, settings, 0o666)
+        self.env["FAKE_PICK"] = str(other)
+        self.open_window()
+        self.assertEqual(self.request("/api/pick-folder", {}), (200, {"path": str(other), "reason": "save-failed"}))
+        self.assertEqual(self.request("/api/info")[1]["folder"]["path"], str(self.app))
+
     def test_install_and_update_run_without_questions_in_the_kit_folder(self):
         self.remember(self.app)
         self.state("version", "6.0.0"); self.env["FAKE_LATEST"] = "6.0.0"; self.open_window("install")

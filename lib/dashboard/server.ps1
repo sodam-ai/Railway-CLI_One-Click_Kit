@@ -251,7 +251,7 @@ function Handle-Api($Ctx, [string]$Path, $Request) {
         $picked = Select-AppFolder (Get-AppFolder)
         if (-not $picked) { Send-Json $Ctx @{ path = $null; reason = 'cancel' }; return }
         $reason = Test-AppFolder $picked $KitRoot
-        if (-not $reason) { Set-AppFolder $picked }
+        if (-not $reason -and -not (Set-AppFolder $picked)) { $reason = 'save-failed' }
         Send-Json $Ctx @{ path = $picked; reason = [string]$reason }; return
     }
     if ($Path -eq '/api/console') {

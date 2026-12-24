@@ -9,7 +9,7 @@ if not exist "%~dp0lib\dashboard\launch.ps1" goto :CONSOLE
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dashboard\launch.ps1" -Screen install
 if not errorlevel 1 exit /b 0
 :CONSOLE
-setlocal EnableDelayedExpansion
+setlocal DisableDelayedExpansion
 title Railway CLI - 설치 (Installer)
 
 REM ============================================================
@@ -24,7 +24,9 @@ REM DYNAMIC PATH SETUP
 REM ============================================================
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
-cd /d "%SCRIPT_DIR%"
+REM 폴더 이름의 ! ^ & 가 깨지지 않도록, 경로를 읽은 뒤에 지연 확장을 켜고 이후에는 !SCRIPT_DIR! 로만 씁니다.
+setlocal EnableDelayedExpansion
+cd /d "!SCRIPT_DIR!"
 
 REM --gui = 대시보드 창에서 실행: 묻지 않고, 멈추지 않는다.
 set "GUI=0"
@@ -41,8 +43,8 @@ REM ============================================================
 set "LOG_FILE=%TEMP%\railway_install.log"
 echo Railway CLI install log > "%LOG_FILE%"
 echo Started: %DATE% %TIME% >> "%LOG_FILE%"
-echo Script:  %~f0 >> "%LOG_FILE%"
-echo Folder:  %SCRIPT_DIR% >> "%LOG_FILE%"
+echo Script:  !SCRIPT_DIR!\INSTALL.bat >> "%LOG_FILE%"
+echo Folder:  !SCRIPT_DIR! >> "%LOG_FILE%"
 echo. >> "%LOG_FILE%"
 
 if "%GUI%"=="0" cls
@@ -61,7 +63,7 @@ echo  현재 윈도우 사용자 (Current user):
 echo    %USERNAME%
 echo.
 echo  키트 폴더 (This kit folder):
-echo    %SCRIPT_DIR%
+echo    !SCRIPT_DIR!
 echo.
 echo  기록 파일 (Log file):
 echo    %LOG_FILE%
@@ -121,9 +123,9 @@ echo.
 echo  최신 버전인지 확인하고, 필요하면 업데이트합니다. 입력할 것은 없습니다.
 echo  Checking for a newer version. No input needed.
 echo Auto-update started. Existing version: !EXISTING_VER! >> "%LOG_FILE%"
-if not exist "%SCRIPT_DIR%\lib\rw-cli.ps1" goto :UPDATE_NO_TOOL
+if not exist "!SCRIPT_DIR!\lib\rw-cli.ps1" goto :UPDATE_NO_TOOL
 echo  -----------------------------------------------------------
-powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" update
+powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" update
 set "UPD_RC=%ERRORLEVEL%"
 echo  -----------------------------------------------------------
 echo update result code: %UPD_RC% >> "%LOG_FILE%"
@@ -358,8 +360,8 @@ set "PATH_DIR=%LOCALAPPDATA%\Programs\Railway"
 if "%INSTALL_METHOD%"=="npm" set "PATH_DIR=%APPDATA%\npm"
 echo  Making sure this folder is on your user PATH:
 echo    !PATH_DIR!
-if not exist "%SCRIPT_DIR%\lib\rw-cli.ps1" goto :PATH_MANUAL
-powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" path-add "!PATH_DIR!"
+if not exist "!SCRIPT_DIR!\lib\rw-cli.ps1" goto :PATH_MANUAL
+powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" path-add "!PATH_DIR!"
 if %ERRORLEVEL% NEQ 0 goto :PATH_MANUAL
 goto :STEP_VERIFY
 

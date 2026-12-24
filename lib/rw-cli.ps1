@@ -45,7 +45,7 @@ switch ($Verb) {
             if (-not $picked) { Stop-With 1 'cancelled' }
             $reason = Test-AppFolder $picked $KitRoot
             if ($reason) { Stop-With 1 $reason }
-            Set-AppFolder $picked
+            if (-not (Set-AppFolder $picked)) { Stop-With 1 'save-failed' }
         }
         $folder = Get-AppFolder
         if (-not $folder) { Stop-With 1 'missing' }

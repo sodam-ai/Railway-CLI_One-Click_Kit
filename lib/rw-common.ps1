@@ -51,16 +51,22 @@ function Test-AppFolder([string]$Path, [string]$KitRoot) {
 function Get-AppFolder {
     $file = Join-Path (Get-KitDataDir) 'settings.json'
     if (-not (Test-Path -LiteralPath $file)) { return $null }
-    try { $folder = ([IO.File]::ReadAllText($file) | ConvertFrom-Json).appFolder } catch { return $null }
-    if ($folder -and (Test-Path -LiteralPath $folder -PathType Container)) { return [string]$folder }
+    # A damaged file or an unreachable network share means "not chosen yet". Test-Path throws on both.
+    try {
+        $folder = ([IO.File]::ReadAllText($file) | ConvertFrom-Json).appFolder
+        if ($folder -is [string] -and $folder -and (Test-Path -LiteralPath $folder -PathType Container)) { return $folder }
+    } catch {}
     return $null
 }
 
 function Set-AppFolder([string]$Path) {
-    $dir = Get-KitDataDir
-    New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $json = @{ appFolder = $Path } | ConvertTo-Json -Compress
-    [IO.File]::WriteAllText((Join-Path $dir 'settings.json'), $json, (New-Object Text.UTF8Encoding $false))
+    try {
+        $dir = Get-KitDataDir
+        New-Item -ItemType Directory -Force -Path $dir -ErrorAction Stop | Out-Null
+        $json = @{ appFolder = $Path } | ConvertTo-Json -Compress
+        [IO.File]::WriteAllText((Join-Path $dir 'settings.json'), $json, (New-Object Text.UTF8Encoding $false))
+        return $true
+    } catch { return $false }
 }
 
 # Windows folder dialog. A top-most owner window keeps it from opening behind the app window.

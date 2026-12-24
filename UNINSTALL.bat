@@ -9,7 +9,7 @@ if not exist "%~dp0lib\dashboard\launch.ps1" goto :CONSOLE
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dashboard\launch.ps1" -Screen uninstall
 if not errorlevel 1 exit /b 0
 :CONSOLE
-setlocal EnableDelayedExpansion
+setlocal DisableDelayedExpansion
 title Railway CLI - 제거 (Uninstaller)
 
 REM ============================================================
@@ -23,7 +23,9 @@ REM DYNAMIC PATH SETUP
 REM ============================================================
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
-cd /d "%SCRIPT_DIR%"
+REM 폴더 이름의 ! ^ & 가 깨지지 않도록, 경로를 읽은 뒤에 지연 확장을 켜고 이후에는 !SCRIPT_DIR! 로만 씁니다.
+setlocal EnableDelayedExpansion
+cd /d "!SCRIPT_DIR!"
 
 REM --gui = 대시보드 창에서 실행: 묻지 않고, 멈추지 않는다.
 set "GUI=0"
@@ -247,8 +249,8 @@ REM ============================================================
 echo.
 echo ----- Phase 5 of 6: 사용자 PATH 정리 (Clean user PATH) ------
 set "BIN_PATH_DIR=%LOCALAPPDATA%\Programs\Railway"
-if not exist "%SCRIPT_DIR%\lib\rw-cli.ps1" goto :PHASE5_MANUAL
-powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" path-remove "!BIN_PATH_DIR!"
+if not exist "!SCRIPT_DIR!\lib\rw-cli.ps1" goto :PHASE5_MANUAL
+powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" path-remove "!BIN_PATH_DIR!"
 if %ERRORLEVEL% NEQ 0 goto :PHASE5_MANUAL
 set "R_PATH=DONE"
 goto :PHASE5_NEXT
@@ -272,7 +274,7 @@ call :REMOVE_FOLDER "%USERPROFILE%\.railway"
 call :REMOVE_FOLDER "%APPDATA%\railway"
 call :REMOVE_FOLDER "%LOCALAPPDATA%\railway"
 if "%CFG_ANY%"=="1" set "R_CFG=DONE"
-if exist "%SCRIPT_DIR%\lib\rw-cli.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" forget-folder
+if exist "!SCRIPT_DIR!\lib\rw-cli.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" forget-folder
 
 echo.
 echo ============================================================
@@ -340,7 +342,7 @@ echo         Already uninstalled, or never installed on this account.
 echo.
 echo  5초 뒤 창이 닫힙니다 (closes in 5 seconds; press any key now).
 echo Nothing found to remove. Exiting cleanly. >> "%LOG_FILE%"
-if "%GUI%"=="1" if exist "%SCRIPT_DIR%\lib\rw-cli.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" forget-folder
+if "%GUI%"=="1" if exist "!SCRIPT_DIR!\lib\rw-cli.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" forget-folder
 if "%GUI%"=="0" timeout /t 5 >nul 2>&1
 exit /b 0
 

@@ -29,6 +29,7 @@ class Ui(unittest.TestCase):
         self.info, self.account = copy.deepcopy(INFO), copy.deepcopy(ACCOUNT)
         self.runs, self.posts, self.errors = [], [], []
         self.log_text, self.rc, self.after_run, self.offline = "", 0, None, False
+        self.info_status, self.pick_reply = 200, ({"path": None, "reason": "cancel"}, 200)
         self.context = BROWSER.new_context(viewport={"width": 1200, "height": 900})
         self.addCleanup(self.context.close)
         self.page = self.context.new_page()
@@ -44,7 +45,7 @@ class Ui(unittest.TestCase):
             html = PAGE.read_text(encoding="utf-8").replace("__KIT_TOKEN__", "t0ken").replace("__KIT_NONCE__", "n0nce")
             return route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html, headers={"Content-Security-Policy": CSP})
         if self.offline: return route.abort()
-        if url.path == "/api/info": return reply(self.info)
+        if url.path == "/api/info": return reply(self.info, self.info_status)
         if url.path == "/api/account": return reply(self.account)
         if url.path == "/api/log":
             start = int(dict(p.split("=") for p in url.query.split("&") if p).get("from", 0))
@@ -55,6 +56,7 @@ class Ui(unittest.TestCase):
         if url.path == "/api/run":
             self.runs.append(body)
             if self.after_run: self.after_run(body["act"])
+        if url.path == "/api/pick-folder": return reply(*self.pick_reply)
         return reply({"ok": True, "path": None, "reason": "cancel"})
 
     def open(self, screen="home", width=1200):
@@ -75,6 +77,20 @@ class Ui(unittest.TestCase):
         self.assertEqual(self.acts(), [])
         self.page.click("#next")
         self.assertEqual(self.acts(), ["login"])
+
+    def test_a_state_that_cannot_be_read_is_explained(self):
+        self.info, self.info_status = {"err": "server"}, 500
+        self.open()
+        self.has("#notice", "상태를 읽지 못했어요")
+
+    def test_a_folder_that_was_not_saved_is_explained(self):
+        self.info["folder"] = {"path": None, "reason": "missing"}; self.account.update(link="unknown", project="")
+        for reply, words in ((({"path": "D:\\x", "reason": "save-failed"}, 200), "저장하지 못했어요"),
+                             (({"err": "server"}, 500), "폴더를 정하지 못했어요")):
+            self.pick_reply = reply
+            self.open()
+            self.page.click("#next")
+            self.has("#notice", words)
 
     def test_next_step_follows_the_state(self):
         self.info["folder"] = {"path": None, "reason": "missing"}; self.account.update(link="unknown", project="")

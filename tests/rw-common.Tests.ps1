@@ -83,6 +83,32 @@ Describe 'Get-AppFolder / Set-AppFolder' {
     It 'is null once the folder is deleted' { Remove-Item -LiteralPath $app -Force; Get-AppFolder | Should Be $null }
 }
 
+Describe 'Get-AppFolder with a damaged or unreachable setting' {
+    $data = "$box\local\RailwayOneClickKit"; $file = "$data\settings.json"
+    New-Item -ItemType Directory -Force -Path $data | Out-Null
+    $damaged = @{
+        'an unreachable network share' = '{"appFolder":"\\\\no-such-host-rwkit\\share\\app"}'
+        'impossible characters'        = '{"appFolder":"a|b<c>"}'
+        'a number'                     = '{"appFolder":123}'
+        'a list'                       = ('{"appFolder":["' + $box.Replace('\', '\\') + '"]}')
+        'not JSON at all'              = 'garbage'
+    }
+    foreach ($name in $damaged.Keys) {
+        It "is null and does not throw for $name" {
+            [IO.File]::WriteAllText($file, $damaged[$name])
+            $ErrorActionPreference = 'Stop'
+            Get-AppFolder | Should Be $null
+        }
+    }
+    It 'Set-AppFolder answers false, without throwing, when the file cannot be written' {
+        [IO.File]::WriteAllText($file, '{}')
+        Set-ItemProperty -LiteralPath $file -Name IsReadOnly -Value $true
+        $ErrorActionPreference = 'Stop'
+        try { Set-AppFolder $box | Should Be $false } finally { Set-ItemProperty -LiteralPath $file -Name IsReadOnly -Value $false }
+    }
+    It 'Set-AppFolder answers true when it saved' { Set-AppFolder $box | Should Be $true }
+}
+
 Describe 'Update-UserPath (on a throw-away registry key)' {
     $sub = 'Software\RailwayKitTest'
     $bk = "$box\backup"

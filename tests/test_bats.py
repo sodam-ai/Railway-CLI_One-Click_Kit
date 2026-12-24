@@ -1,5 +1,5 @@
 """Console entry points. Run: python -m unittest discover -s tests -p test_bats.py"""
-import json, os, re, shutil, subprocess, tempfile, unittest, winreg
+import json, os, re, subprocess, tempfile, unittest, winreg
 from pathlib import Path
 from kit_copy import BATS, make_copy, calls, real_user_path, set_test_path, get_test_path, TEST_KEY, remove_tree
 
@@ -42,6 +42,45 @@ class Base(unittest.TestCase):
 
     def argv(self, tool):
         return [" ".join(c["args"]) for c in calls(self.log, tool)]
+
+class OddKitFolderName(unittest.TestCase):
+    """cmd reads ! ^ & specially. A kit kept in a folder named with them must still work, and never claim a false success."""
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="rwkit-"))
+        self.addCleanup(remove_tree, self.tmp)
+        self.kit, self.env, self.log = make_copy(self.tmp, "tools! ^v2 &x")
+        self.app = self.tmp / "app"
+        self.app.mkdir()
+        data = self.tmp / "local" / "RailwayOneClickKit"
+        data.mkdir(parents=True)
+        self.settings = data / "settings.json"
+        self.settings.write_text(json.dumps({"appFolder": str(self.app)}), encoding="utf-8")
+
+    def bat(self, name, args):
+        p = subprocess.run(f'cmd /d /s /c ""{self.kit / name}" {args}"', env=dict(self.env, RWKIT_ONE_SHOT="1"), cwd=str(self.kit),
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=90, check=False)
+        return p.returncode, (p.stdout + p.stderr).decode("cp949", "replace")
+
+    def first_args(self, tool):
+        return [c["args"][0] for c in calls(self.log, tool) if c["args"]]
+
+    def test_install_reaches_the_installed_program(self):
+        self.env["FAKE_LATEST"] = "5.0.0"   # "already newest": exit code 0 without any network
+        rc, out = self.bat("INSTALL.bat", "--gui")
+        self.assertEqual(rc, 0, out[-600:])
+        self.assertIn("--version", self.first_args("railway"), out[-600:])
+
+    def test_menu_item_runs(self):
+        rc, out = self.bat("RUN.bat", "--menu 11")
+        self.assertIn("status", self.first_args("railway"), out[-600:])
+
+    def test_uninstall_really_cleans_up(self):
+        binary = self.tmp / "local" / "Programs" / "Railway"
+        binary.mkdir(parents=True)
+        set_test_path(r"%USERPROFILE%\keep;" + str(binary))
+        rc, out = self.bat("UNINSTALL.bat", "--gui")
+        self.assertEqual(get_test_path()[0], r"%USERPROFILE%\keep", out[-900:])
+        self.assertFalse(self.settings.exists(), out[-900:])
 
 class InstallGui(Base):
     def test_already_latest_says_so_and_never_calls_railway_upgrade(self):

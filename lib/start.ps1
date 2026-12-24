@@ -70,7 +70,7 @@ function Enter-AppFolder {
         Write-Host ''
         Write-Host '  앱 폴더를 골라 주세요. 폴더 고르는 창이 뜹니다.' -ForegroundColor Gray
         $picked = Select-AppFolder $null
-        if ($picked -and -not (Test-AppFolder $picked $Root)) { Set-AppFolder $picked; $app = $picked }
+        if ($picked -and -not (Test-AppFolder $picked $Root)) { if (Set-AppFolder $picked) { $app = $picked } }
     }
     if (-not $app) {
         Write-Host '  [안내] 앱 폴더가 정해지지 않아 실행하지 않았습니다.' -ForegroundColor Yellow
@@ -215,7 +215,8 @@ function Show-CommonTasks {
                 if ($picked) {
                     $why = Test-AppFolder $picked $Root
                     if ($why) { Write-Host '  이 폴더는 고를 수 없어요 (키트 폴더, 사용자 폴더, 드라이브 맨 위).' -ForegroundColor Yellow }
-                    else { Set-AppFolder $picked; Write-Host ("  앱 폴더: {0}" -f $picked) -ForegroundColor Green }
+                    elseif (Set-AppFolder $picked) { Write-Host ("  앱 폴더: {0}" -f $picked) -ForegroundColor Green }
+                    else { Write-Host '  앱 폴더를 저장하지 못했어요. 백신이나 폴더 권한을 확인해 주세요.' -ForegroundColor Yellow }
                 }
                 Pause-Key
             }

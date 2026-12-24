@@ -9,7 +9,7 @@ if not exist "%~dp0lib\dashboard\launch.ps1" goto :CONSOLE
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dashboard\launch.ps1" -Screen features
 if not errorlevel 1 exit /b 0
 :CONSOLE
-setlocal EnableDelayedExpansion
+setlocal DisableDelayedExpansion
 title Railway CLI - 런처 (Launcher)
 
 REM ============================================================
@@ -17,7 +17,9 @@ REM DYNAMIC PATH SETUP
 REM ============================================================
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
-cd /d "%SCRIPT_DIR%"
+REM 폴더 이름의 ! ^ & 가 깨지지 않도록, 경로를 읽은 뒤에 지연 확장을 켜고 이후에는 !SCRIPT_DIR! 로만 씁니다.
+setlocal EnableDelayedExpansion
+cd /d "!SCRIPT_DIR!"
 
 REM 앱 폴더에서 명령을 돌리므로, 그 폴더에 있는 같은 이름의 파일이 대신 실행되지 않게 한다.
 set "NoDefaultCurrentDirectoryInExePath=1"
@@ -248,7 +250,7 @@ goto :PAUSE_RETURN
 echo.
 echo +-- Update Railway CLI to latest version ------------------+
 echo  최신 버전인지 확인하고, 필요하면 업데이트합니다.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" update
+powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" update
 if %ERRORLEVEL% EQU 4 echo  INSTALL.bat 을 다시 실행해 설치를 고쳐 주세요.
 
 :V_UPDATE_REFRESH
