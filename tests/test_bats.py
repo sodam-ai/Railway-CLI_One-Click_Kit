@@ -174,6 +174,19 @@ class RunMenu(Base):
         rc, out = self.menu("13", "1")
         self.assertEqual(self.rows("up"), [], out)
 
+    def test_a_name_the_console_cannot_read_never_deploys_a_look_alike(self):
+        real, twin = self.tmp / "caf\u00e9", self.tmp / "cafe"
+        real.mkdir(); twin.mkdir()
+        self.remember(real)
+        rc, out = self.menu("13", "1")
+        self.assertEqual([r["cwd"] for r in self.rows("up")], [], out[-1500:])
+
+    def test_nothing_runs_when_the_app_folder_cannot_be_entered(self):
+        stub = "Write-Output (Join-Path $env:TEMP 'no-such-folder-rwkit')\r\n"
+        (self.kit / "lib" / "rw-cli.ps1").write_text(stub, encoding="ascii")
+        rc, out = self.menu("13", "1")
+        self.assertEqual([r["cwd"] for r in self.rows("up")], [], out[-1500:])
+
     def test_a_remembered_kit_folder_is_refused(self):
         self.remember(self.kit)
         self.menu("13", "1")

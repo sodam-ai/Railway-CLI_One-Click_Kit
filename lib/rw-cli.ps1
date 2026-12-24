@@ -51,6 +51,9 @@ switch ($Verb) {
         if (-not $folder) { Stop-With 1 'missing' }
         $reason = Test-AppFolder $folder $KitRoot
         if ($reason) { Stop-With 1 $reason }
+        # 검은 창은 CP949라서, 바꾸면 달라지는 이름은 비슷한 다른 폴더로 갈 수 있다. 넘기지 않는다.
+        $cp949 = [Text.Encoding]::GetEncoding(949)
+        if ($cp949.GetString($cp949.GetBytes($folder)) -cne $folder) { Write-Output '*unreadable'; exit 1 }
         Write-Output $folder
         exit 0
     }

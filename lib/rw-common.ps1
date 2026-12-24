@@ -15,9 +15,15 @@ function Test-AppFolder([string]$Path, [string]$KitRoot) {
     $k = ConvertTo-FolderKey $KitRoot
     $cmp = [StringComparison]::OrdinalIgnoreCase
     if ($p.Equals([IO.Path]::GetPathRoot($p), $cmp)) { return 'drive-root' }
-    if ($env:USERPROFILE -and $p.Equals((ConvertTo-FolderKey $env:USERPROFILE), $cmp)) { return 'home' }
+    # The profile itself or any folder above it (C:\Users) would upload everything the user owns.
+    if ($env:USERPROFILE -and (ConvertTo-FolderKey $env:USERPROFILE).StartsWith($p, $cmp)) { return 'home' }
     if ($p.StartsWith($k, $cmp)) { return 'kit' }
     if ($k.StartsWith($p, $cmp)) { return 'contains-kit' }
+    $private = @($env:windir, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData)
+    if ($env:USERPROFILE) { $private += @('AppData', '.ssh', '.railway') | ForEach-Object { Join-Path $env:USERPROFILE $_ } }
+    foreach ($base in $private) {
+        if ($base -and $p.StartsWith((ConvertTo-FolderKey $base), $cmp)) { return 'system' }
+    }
     return ''
 }
 

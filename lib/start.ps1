@@ -74,10 +74,11 @@ function Enter-AppFolder {
     }
     if (-not $app) {
         Write-Host '  [안내] 앱 폴더가 정해지지 않아 실행하지 않았습니다.' -ForegroundColor Yellow
-        Write-Host '         키트 폴더, 사용자 폴더, 드라이브 맨 위는 고를 수 없어요.' -ForegroundColor Gray
+        Write-Host '         키트·사용자·윈도우·프로그램 폴더와 드라이브 맨 위는 고를 수 없어요.' -ForegroundColor Gray
         return $false
     }
-    Set-Location -LiteralPath $app
+    try { Set-Location -LiteralPath $app -ErrorAction Stop }
+    catch { Write-Host '  [안내] 앱 폴더로 이동할 수 없어 실행하지 않았습니다.' -ForegroundColor Yellow; return $false }
     Write-Host ''
     Write-Host ("  앱 폴더: {0}" -f $app) -ForegroundColor Cyan
     return $true

@@ -36,7 +36,7 @@ That's it.
 **Your app folder (important)**
 
 - Pick the folder that holds your app **once**; it is remembered. **Only the folder shown on screen** is uploaded.
-- **Keep the kit folder and your app folder apart.** The kit folder, a folder that contains the kit, a drive root, and your user folder are refused.
+- **Keep the kit folder and your app folder apart.** The kit folder, a folder that contains the kit, a drive root, your user folder (and anything above it), the Windows and Program Files folders, and folders holding credentials (`AppData`, `.ssh`, `.railway`) are refused.
 - If you linked a project from a folder that contained the kit, **link it again** from the new app folder.
 - With no linked project you get **"새 프로젝트를 만들어 배포"** (create a new project and deploy), which creates a project on Railway.
 - **"공개 주소 만들기"** (make a public address) creates an address **anyone can open**.

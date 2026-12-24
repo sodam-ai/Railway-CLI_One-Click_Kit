@@ -19,6 +19,25 @@ Describe 'Test-AppFolder' {
     It 'ignores case and trailing backslash' { Test-AppFolder ($kit.ToUpper() + '\') $kit | Should Be 'kit' }
     It 'rejects a drive root' { Test-AppFolder 'C:\' $kit | Should Be 'drive-root' }
     It 'rejects the user home folder' { Test-AppFolder $env:USERPROFILE $kit | Should Be 'home' }
+    It 'rejects a folder above the user home' {
+        $old = $env:USERPROFILE
+        try {
+            $env:USERPROFILE = New-Dir "$box\people\me"
+            Test-AppFolder "$box\people" $kit | Should Be 'home'
+        } finally { $env:USERPROFILE = $old }
+    }
+    It 'rejects <name> and everything under it' -TestCases @(
+        @{ name = 'AppData'; dir = 'AppData\Roaming\tool' }
+        @{ name = '.ssh'; dir = '.ssh' }
+        @{ name = '.railway'; dir = '.railway' }
+    ) {
+        param($name, $dir)
+        Test-AppFolder (New-Dir "$env:USERPROFILE\$dir") $kit | Should Be 'system'
+    }
+    It 'rejects the Windows and Program Files folders' {
+        Test-AppFolder $env:windir $kit | Should Be 'system'
+        Test-AppFolder $env:ProgramFiles $kit | Should Be 'system'
+    }
     It 'reports a missing folder' { Test-AppFolder "$box\nope" $kit | Should Be 'missing' }
     It 'accepts a sibling whose name starts like the kit' { Test-AppFolder (New-Dir "$box\work\kit-app") $kit | Should Be '' }
     It 'accepts spaces, Korean and ! & ( )' {

@@ -180,12 +180,21 @@ if defined APP_DIR goto :APP_GO
 endlocal
 echo.
 echo  [안내] 앱 폴더가 정해지지 않아 실행하지 않았습니다.
-echo         키트 폴더, 사용자 폴더, 드라이브 맨 위는 고를 수 없어요.
+echo         키트·사용자·윈도우·프로그램 폴더와 드라이브 맨 위는 고를 수 없어요.
 echo         키트를 앱 폴더 밖에 두고 다시 해 주세요.
 goto :PAUSE_RETURN
 
+:APP_UNREADABLE
+endlocal
+echo.
+echo  [안내] 앱 폴더로 이동할 수 없어 실행하지 않았습니다.
+echo         폴더 이름에 검은 창이 읽지 못하는 글자가 있을 수 있어요.
+echo         대시보드 창에서 하거나, 폴더 이름을 한글·영어·숫자로 바꿔 주세요.
+goto :PAUSE_RETURN
+
 :APP_GO
-cd /d "%APP_DIR%"
+if "%APP_DIR%"=="*unreadable" goto :APP_UNREADABLE
+cd /d "%APP_DIR%" 2>nul || goto :APP_UNREADABLE
 setlocal EnableDelayedExpansion
 set "IN_APP=1"
 echo.
