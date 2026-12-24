@@ -267,6 +267,7 @@ On the **제거** (Remove) screen press **제거하기 → 제거**.
 **The order from first start to deployment.** The next-step button in the window follows it.
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
     A["Double-click 시작하기.bat"] --> B{"Railway CLI installed?"}
     B -->|"No"| C["Install"]
@@ -311,6 +312,7 @@ The same in words:
 **Which file calls what.** The upper box is your computer and the lower box is the internet.
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
     subgraph PC["My computer"]
         BAT["4 bat files"]
@@ -424,7 +426,7 @@ Order: ① you press → ② the window asks the server on your PC → ③ the s
 | Fixed actions | The screen cannot send command text or file paths |
 | Dangerous folders refused | The table in [8. Settings](#8-settings) |
 | Confirmation | Deploy, remove and address buttons in the window; the `1` key for deploy and service removal in the console |
-| Update check | When updating a directly installed CLI, the SHA-256 value given by GitHub is compared and the file is replaced only after it runs |
+| Update check | When updating a directly installed CLI, the SHA-256 value given by GitHub is compared (nothing is replaced if it is missing or different) and the file is replaced only after it runs |
 
 - **Limit:** on a **first install** without Node.js the file is downloaded from GitHub over HTTPS but its SHA-256 is not compared. For more certainty install Node.js first and use the npm way.
 - Someone using the same Windows account can use your sign-in. On a shared PC, **remove** or log out (function 3 of the 30) after use.
