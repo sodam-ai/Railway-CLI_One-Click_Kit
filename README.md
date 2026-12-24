@@ -574,11 +574,12 @@ python -B -m unittest discover -s tests -p "test_*.py"
 | 이 키트 | 새 ZIP을 받아 새 폴더에 풉니다. 기억한 앱 폴더는 `%LOCALAPPDATA%`에 있어 그대로 유지됩니다 |
 
 <details>
-<summary><b>2026-12-25 · 문서 새로 정리</b></summary>
+<summary><b>2026-12-25 · v1.2.0 · 문서 새로 정리와 업데이트 확인 강화</b></summary>
 
 - 한국어와 영어 README를 같은 구조로 다시 작성하고, 화면 이미지와 다이어그램을 추가했습니다.
 - 비밀 파일 업로드 주의, 요금, 환경 변수 안내를 보강했습니다.
 - PDF 사본을 없앴습니다. 문서는 Markdown 파일만 관리합니다.
+- 업데이트 파일에 SHA-256 확인값이 없으면 바꾸지 않습니다.
 
 </details>
 
