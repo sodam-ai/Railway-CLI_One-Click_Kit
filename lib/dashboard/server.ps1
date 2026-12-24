@@ -319,7 +319,7 @@ try {
     $argStr = '--app=http://127.0.0.1:' + $port + '/?k=' + $token + '&s=' + $Screen +
         ' --user-data-dir="' + (Join-Path $Dir 'profile') + '" --no-first-run --no-default-browser-check --window-size=1100,860'
     $script:browser = Start-Process -FilePath $exe -ArgumentList $argStr -PassThru
-    [IO.File]::WriteAllText((Join-Path $Dir 'ready'), ([string]$port + ' ' + $token + ' ' + $PID))
+    $ready = $false
 
     while ($true) {
         $ar = $script:listener.BeginGetContext($null, $null)
@@ -338,7 +338,14 @@ try {
             if (-not $k) { $k = $req.Headers['X-Kit-Token'] }
             if (-not $okHost -or $k -cne $token) {
                 Send-Json $ctx @{ err = 'auth' } 403
-            } elseif ($path -eq '/') {
+                continue
+            }
+            # The browser process starting proves nothing; the launcher may let go only once the page is here.
+            if (-not $ready) {
+                [IO.File]::WriteAllText((Join-Path $Dir 'ready'), ([string]$port + ' ' + $token + ' ' + $PID))
+                $ready = $true
+            }
+            if ($path -eq '/') {
                 $nonce = [Guid]::NewGuid().ToString('N')
                 $html = $page.Replace('__KIT_TOKEN__', $token).Replace('__KIT_NONCE__', $nonce)
                 $csp = "default-src 'none'; script-src 'nonce-" + $nonce + "'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"

@@ -8,8 +8,25 @@ function ConvertTo-FolderKey([string]$Path) {
     return ([IO.Path]::GetFullPath($Path).TrimEnd('\') + '\')
 }
 
+# Folders that hold everything a person has. Deploying one of them whole uploads all of it.
+function Get-PersonalFolders {
+    $list = @('Desktop', 'DesktopDirectory', 'MyDocuments', 'MyPictures', 'MyMusic', 'MyVideos') |
+        ForEach-Object { [Environment]::GetFolderPath($_) }
+    $list += @($env:OneDrive, $env:OneDriveConsumer, $env:OneDriveCommercial)
+    if ($env:USERPROFILE) {
+        $list += @('Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos', 'OneDrive') |
+            ForEach-Object { Join-Path $env:USERPROFILE $_ }
+    }
+    # Downloads can be moved and has no SpecialFolder name.
+    $moved = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue).'{374DE290-123F-4565-9164-39C4925E467B}'
+    if ($moved) { $list += [Environment]::ExpandEnvironmentVariables($moved) }
+    return @($list | Where-Object { $_ })
+}
+
 # '' = fine to deploy from; otherwise why not.
 function Test-AppFolder([string]$Path, [string]$KitRoot) {
+    # \\server\share is the top of a disk, like C:\. Checked on the text so no network call is needed.
+    if ($Path -match '^\\\\[^\\]+\\[^\\]+\\?$') { return 'drive-root' }
     if (-not $Path -or -not (Test-Path -LiteralPath $Path -PathType Container)) { return 'missing' }
     $p = ConvertTo-FolderKey $Path
     $k = ConvertTo-FolderKey $KitRoot
@@ -23,6 +40,10 @@ function Test-AppFolder([string]$Path, [string]$KitRoot) {
     if ($env:USERPROFILE) { $private += @('AppData', '.ssh', '.railway') | ForEach-Object { Join-Path $env:USERPROFILE $_ } }
     foreach ($base in $private) {
         if ($base -and $p.StartsWith((ConvertTo-FolderKey $base), $cmp)) { return 'system' }
+    }
+    # Only the folder itself: a project inside Desktop or Documents is fine.
+    foreach ($base in (Get-PersonalFolders)) {
+        if ($p.Equals((ConvertTo-FolderKey $base), $cmp)) { return 'personal' }
     }
     return ''
 }

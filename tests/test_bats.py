@@ -88,6 +88,22 @@ class UninstallGui(Base):
         self.assertIn("취소", out)
         self.assertNotIn("logout", self.argv("railway"))
 
+class UninstallNothingThere(Base):
+    def test_the_window_path_still_forgets_the_app_folder(self):
+        npm = self.tmp / "roaming" / "npm"
+        (npm / "railway.cmd").unlink()
+        (npm / "npm.cmd").write_text("@exit /b 1\r\n", encoding="ascii", newline="")   # npm has no such package
+        data = self.tmp / "local" / "RailwayOneClickKit"
+        data.mkdir(parents=True)
+        (data / "settings.json").write_text(json.dumps({"appFolder": str(self.tmp)}), encoding="utf-8")
+        rc, out = self.run_bat("UNINSTALL.bat", "--gui")
+        self.assertIn("Nothing to remove", out)
+        self.assertFalse((data / "settings.json").exists(), out[-800:])
+
+    def test_the_closing_note_does_not_say_links_are_kept(self):
+        rc, out = self.run_bat("UNINSTALL.bat", "--gui")
+        self.assertNotIn("연결정보도 그대로", out)
+
 class UninstallConsole(Base):
     def test_the_1_key_is_enough_to_proceed(self):
         rc, out = self.run_bat("UNINSTALL.bat", "--classic", stdin=b"1\r\n")
@@ -99,7 +115,7 @@ class UninstallConsole(Base):
         self.assertIn("취소", out)
         self.assertNotIn("logout", self.argv("railway"))
 
-class RunMenu(Base):
+class MenuBase(Base):
     APP = "내 앱 (1) & go!"
 
     def setUp(self):
@@ -117,6 +133,10 @@ class RunMenu(Base):
         feed = "".join(a + "\r\n" for a in answers).encode("ascii")
         return self.run_bat("RUN.bat", "--menu", item, stdin=feed)
 
+    def rows(self, command):
+        return [c for c in calls(self.log, "railway") if c["args"] and c["args"][0] == command]
+
+class RunMenu(MenuBase):
     def test_the_menu_comes_back_and_the_next_item_uses_the_app_folder_too(self):
         self.remember(self.app)
         # "x" is the any-key press; then item 11 again from the menu, any key, quit
@@ -125,9 +145,6 @@ class RunMenu(Base):
         self.assertEqual((rc, len(rows)), (0, 2), out[-1500:])
         for row in rows:
             self.assert_in_app(row)
-
-    def rows(self, command):
-        return [c for c in calls(self.log, "railway") if c["args"] and c["args"][0] == command]
 
     def assert_in_app(self, row):
         self.assertEqual(os.path.normcase(row["cwd"]), os.path.normcase(str(self.app)))
@@ -202,6 +219,30 @@ class RunMenu(Base):
         rc, out = self.menu("6")
         self.assertIn("이미 최신", out)
         self.assertNotIn("upgrade", self.argv("railway"))
+
+class CtrlCAtAConfirmation(MenuBase):
+    """choice reports 0 after Ctrl+C; only the 1 key may go on."""
+    def setUp(self):
+        super().setUp()
+        folder = self.tmp / "choicebin"
+        folder.mkdir()
+        source = Path(__file__).resolve().parent / "fakes" / "choice.cs"
+        subprocess.run(["powershell", "-NoProfile", "-Command",
+                        f"Add-Type -Path '{source}' -OutputType ConsoleApplication -OutputAssembly '{folder / 'choice.exe'}'"],
+                       check=True, capture_output=True, timeout=60)
+        name = next(k for k in self.env if k.upper() == "PATH")
+        self.env[name] = str(folder) + os.pathsep + self.env[name]
+        self.remember(self.app)
+
+    def test_deploy_take_down_and_address_are_cancelled(self):
+        for item in ("13", "15", "26"):
+            self.menu(item)
+        self.assertEqual(self.rows("up") + self.rows("down"), [])
+        self.assertEqual([r["args"] for r in self.rows("domain")], [["domain", "list"]])
+
+    def test_uninstall_is_cancelled(self):
+        rc, out = self.run_bat("UNINSTALL.bat", "--classic")
+        self.assertNotIn("logout", self.argv("railway"), out[-800:])
 
 class BatShape(unittest.TestCase):
     """The real files: CP949, CRLF, no BOM, and every jump target exists."""

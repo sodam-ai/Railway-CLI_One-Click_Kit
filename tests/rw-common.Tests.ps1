@@ -38,6 +38,35 @@ Describe 'Test-AppFolder' {
         Test-AppFolder $env:windir $kit | Should Be 'system'
         Test-AppFolder $env:ProgramFiles $kit | Should Be 'system'
     }
+    It 'rejects <name> itself but accepts a project inside it' -TestCases @(
+        @{ name = 'Desktop' }, @{ name = 'Documents' }, @{ name = 'Downloads' }, @{ name = 'Pictures' }, @{ name = 'OneDrive' }
+    ) {
+        param($name)
+        Test-AppFolder (New-Dir "$env:USERPROFILE\$name") $kit | Should Be 'personal'
+        Test-AppFolder (New-Dir "$env:USERPROFILE\$name\my-app") $kit | Should Be ''
+    }
+    # A fresh process with the real profile, like real use: inside this one Windows keeps the answer it
+    # first gave under the faked profile. Test-AppFolder only reads, so nothing is touched.
+    It 'rejects the Documents and Downloads folders Windows reports, wherever they are' {
+        $probe = @'
+$ProgressPreference = 'SilentlyContinue'
+. $env:RWKIT_LIB
+$downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
+(Test-AppFolder ([Environment]::GetFolderPath('MyDocuments')) $env:RWKIT_KIT) + ' ' + (Test-AppFolder $downloads $env:RWKIT_KIT)
+'@
+        $fake = @{ USERPROFILE = $env:USERPROFILE; APPDATA = $env:APPDATA; LOCALAPPDATA = $env:LOCALAPPDATA }
+        try {
+            foreach ($name in @($fake.Keys)) { Set-Item "env:$name" $script:realEnv[$name] }
+            $env:RWKIT_LIB = Join-Path (Split-Path -Parent $here) 'lib\rw-common.ps1'
+            $env:RWKIT_KIT = $kit
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($probe))
+            (powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded) | Should Be 'personal personal'
+        } finally {
+            foreach ($name in @($fake.Keys)) { Set-Item "env:$name" $fake[$name] }
+            Remove-Item env:RWKIT_LIB, env:RWKIT_KIT -ErrorAction SilentlyContinue
+        }
+    }
+    It 'rejects the top of a network share like a drive root' { Test-AppFolder '\\server\share' $kit | Should Be 'drive-root' }
     It 'reports a missing folder' { Test-AppFolder "$box\nope" $kit | Should Be 'missing' }
     It 'accepts a sibling whose name starts like the kit' { Test-AppFolder (New-Dir "$box\work\kit-app") $kit | Should Be '' }
     It 'accepts spaces, Korean and ! & ( )' {

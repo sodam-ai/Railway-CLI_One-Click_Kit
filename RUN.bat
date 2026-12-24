@@ -181,6 +181,7 @@ endlocal
 echo.
 echo  [안내] 앱 폴더가 정해지지 않아 실행하지 않았습니다.
 echo         키트·사용자·윈도우·프로그램 폴더와 드라이브 맨 위는 고를 수 없어요.
+echo         바탕 화면·문서·다운로드 폴더는 통째로는 안 되고, 그 안의 앱 폴더를 골라 주세요.
 echo         키트를 앱 폴더 밖에 두고 다시 해 주세요.
 goto :PAUSE_RETURN
 
@@ -315,6 +316,7 @@ echo  *주의* 인터넷에 공개될 수 있어요. This publishes your app.
 echo.
 echo    1 = 배포하기 (Deploy)     2 = 취소 (Cancel)
 choice /c 12 /n
+if not errorlevel 1 goto :D_UP_CANCEL
 if errorlevel 2 goto :D_UP_CANCEL
 call railway up . --path-as-root
 goto :PAUSE_RETURN
@@ -337,6 +339,7 @@ echo  *주의* 실행 중인 서비스를 멈춥니다. This STOPS your live service.
 echo.
 echo    1 = 멈추기 (Stop)     2 = 취소 (Cancel)
 choice /c 12 /n
+if not errorlevel 1 goto :D_DOWN_CANCEL
 if errorlevel 2 goto :D_DOWN_CANCEL
 call railway down -y
 goto :PAUSE_RETURN
@@ -434,6 +437,7 @@ echo.
 echo  새 공개 주소를 만들까요? 만들면 누구나 접속할 수 있어요.
 echo    1 = 만들기 (Create)     2 = 그만 (No)
 choice /c 12 /n
+if not errorlevel 1 goto :PAUSE_RETURN
 if errorlevel 2 goto :PAUSE_RETURN
 call railway domain
 goto :PAUSE_RETURN

@@ -125,6 +125,7 @@ echo  Remove Railway CLI, including login and project links?
 echo.
 echo    1 = 지우기 (Remove)     2 = 취소 (Cancel)
 choice /c 12 /n
+if not errorlevel 1 goto :USER_CANCEL
 if errorlevel 2 goto :USER_CANCEL
 
 :CONFIRMED
@@ -310,8 +311,8 @@ echo    - 열려 있던 명령창은 닫았다 다시 여세요 (PATH 반영).
 echo      Restart open windows for PATH changes to take effect.
 echo    - 내 코드 파일과 Railway 서버의 내 앱은 지우지 않습니다.
 echo      Your code files and your apps on Railway are NOT removed.
-echo    - 프로젝트 폴더 안 숨김 '.railway' 연결정보도 그대로 둡니다.
-echo      Hidden '.railway' link folders are NOT removed here.
+echo    - 로그인과 프로젝트 연결 정보는 지워졌습니다. 다시 쓰려면 새로 로그인하세요.
+echo      Login and project links were removed.
 echo.
 echo  기록 파일 (Log file): %LOG_FILE%
 echo.
@@ -339,6 +340,7 @@ echo         Already uninstalled, or never installed on this account.
 echo.
 echo  5초 뒤 창이 닫힙니다 (closes in 5 seconds; press any key now).
 echo Nothing found to remove. Exiting cleanly. >> "%LOG_FILE%"
+if "%GUI%"=="1" if exist "%SCRIPT_DIR%\lib\rw-cli.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" forget-folder
 if "%GUI%"=="0" timeout /t 5 >nul 2>&1
 exit /b 0
 

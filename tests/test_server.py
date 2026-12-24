@@ -296,5 +296,15 @@ class Lifecycle(Base):
         self.assertEqual(self.launch(), 1)
         self.assertEqual(self.workdirs(), [])
 
+class WindowNeverLoads(Base):
+    def test_a_browser_that_shows_nothing_falls_back_to_the_console(self):
+        self.env["FAKE_EDGE_MUTE"] = "1"
+        self.assertEqual(self.launch(), 1, "launch.ps1 reported a window that never loaded")
+        for _ in range(100):
+            if not self.workdirs():
+                break
+            time.sleep(0.1)
+        self.assertEqual(self.workdirs(), [], "the server should stop and clean up")
+
 if __name__ == "__main__":
     unittest.main()

@@ -75,6 +75,7 @@ function Enter-AppFolder {
     if (-not $app) {
         Write-Host '  [안내] 앱 폴더가 정해지지 않아 실행하지 않았습니다.' -ForegroundColor Yellow
         Write-Host '         키트·사용자·윈도우·프로그램 폴더와 드라이브 맨 위는 고를 수 없어요.' -ForegroundColor Gray
+        Write-Host '         바탕 화면·문서·다운로드 폴더는 통째로는 안 되고, 그 안의 앱 폴더를 골라 주세요.' -ForegroundColor Gray
         return $false
     }
     try { Set-Location -LiteralPath $app -ErrorAction Stop }
