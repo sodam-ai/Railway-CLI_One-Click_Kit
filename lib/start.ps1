@@ -11,6 +11,10 @@ $LibDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Root   = Split-Path -Parent $LibDir
 Set-Location $Root
 
+. (Join-Path $LibDir 'rw-common.ps1')
+# 앱 폴더에서 명령을 돌리므로, 그 폴더의 같은 이름 파일이 대신 실행되지 않게 한다.
+$env:NoDefaultCurrentDirectoryInExePath = '1'
+
 # 다운로드 차단(Mark of the Web) 자동 해제 - 받은 파일이 윈도우에 막히지 않게
 try { Get-ChildItem -LiteralPath $Root -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue } catch {}
 
@@ -47,6 +51,36 @@ function Is-LoggedIn {
         if ($txt -match '"token"\s*:\s*"[^"]+"')       { return $true }
         return $false
     }
+}
+
+# 확인은 1 키 하나. (한글 입력 상태에서도 숫자는 그대로 들어온다)
+function Confirm-Key([string]$Question) {
+    Write-Host ''
+    Write-Host ("  {0}   [1 = 예 / 그 밖의 키 = 취소]" -f $Question) -ForegroundColor Yellow
+    try { $ch = [string]$Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').Character }
+    catch { $ch = [string](Read-Host '  1 을 누르고 Enter (취소는 그냥 Enter)') }
+    return ($ch.Trim() -eq '1')
+}
+
+# 프로젝트 작업은 앱 폴더에서. 없거나 고를 수 없는 폴더면 고르는 창을 바로 띄운다.
+function Enter-AppFolder {
+    $app = Get-AppFolder
+    if ($app -and (Test-AppFolder $app $Root)) { $app = $null }
+    if (-not $app) {
+        Write-Host ''
+        Write-Host '  앱 폴더를 골라 주세요. 폴더 고르는 창이 뜹니다.' -ForegroundColor Gray
+        $picked = Select-AppFolder $null
+        if ($picked -and -not (Test-AppFolder $picked $Root)) { Set-AppFolder $picked; $app = $picked }
+    }
+    if (-not $app) {
+        Write-Host '  [안내] 앱 폴더가 정해지지 않아 실행하지 않았습니다.' -ForegroundColor Yellow
+        Write-Host '         키트 폴더, 사용자 폴더, 드라이브 맨 위는 고를 수 없어요.' -ForegroundColor Gray
+        return $false
+    }
+    Set-Location -LiteralPath $app
+    Write-Host ''
+    Write-Host ("  앱 폴더: {0}" -f $app) -ForegroundColor Cyan
+    return $true
 }
 
 function Pause-Key {
@@ -118,7 +152,7 @@ function Show-Menu {
 
 # ---------------------------------------------------------------------
 #  자주 쓰는 작업 (왕초보용 쉬운 메뉴) - 무서운 30개 cmd 대신 여기서 고르기
-#   - 배포/재배포는 실행 전 YES 한 번 더 확인(실수 공개 방지)
+#   - 배포는 실행 전 1 키 확인(실수 공개 방지)
 #   - [8] 전체 30기능은 RUN.bat(고급)로 보존
 # ---------------------------------------------------------------------
 function Show-CommonTasks {
@@ -135,17 +169,18 @@ function Show-CommonTasks {
         if ($logged) { $st += @{ Text = '   - Railway 로그인 : 되어 있음  [OK]'; Color = 'Green' } }
         else         { $st += @{ Text = '   - Railway 로그인 : 안 됨  (배포 전 홈 [2] 로그인 필요)'; Color = 'Yellow' } }
         $st += @{ Text = '' }
-        $st += @{ Text = '  배포 = 이 폴더를 인터넷에 공개. 실행 직전 YES를 한 번 더 물어봐요.'; Color = 'Gray' }
+        $st += @{ Text = '  배포 = 앱 폴더를 인터넷에 공개. 실행 직전에 1 키로 한 번 확인해요.'; Color = 'Gray' }
 
         $items = @(
             @{ Key = '1'; Text = '프로젝트 시작     (새 프로젝트 만들기)';        Color = 'White';      Mark = '' },
             @{ Key = '2'; Text = '프로젝트 연결     (이미 있는 프로젝트에 연결)'; Color = 'White';      Mark = '' },
-            @{ Key = '3'; Text = '배포하기          (이 폴더를 인터넷에 공개)';   Color = 'Green';      Mark = '   <- 공개! YES 확인' },
+            @{ Key = '3'; Text = '배포하기          (앱 폴더를 인터넷에 공개)';   Color = 'Green';      Mark = '   <- 공개! 1 키 확인' },
             @{ Key = '4'; Text = '다시 배포         (최근 내용을 다시 공개)';     Color = 'Green';      Mark = '' },
             @{ Key = '5'; Text = '실시간 로그 보기  (서버 기록, 멈춤은 Ctrl+C)';  Color = 'White';      Mark = '' },
             @{ Key = '6'; Text = '프로젝트 상태     (지금 연결/배포 상태)';       Color = 'White';      Mark = '' },
             @{ Key = '7'; Text = '환경변수 보기     (설정값 목록)';               Color = 'White';      Mark = '' },
             @{ Key = '8'; Text = '전체 30기능 열기  (고급, 새 검은 창)';          Color = 'DarkYellow'; Mark = '' },
+            @{ Key = '9'; Text = '내 앱 폴더 바꾸기   (배포할 폴더 고르기)';         Color = 'White';    Mark = '' },
             @{ Key = '0'; Text = '뒤로 (홈으로)';                                Color = 'DarkGray';   Mark = '' }
         )
         $c = Show-Menu -Title 'Railway - 자주 쓰는 작업' -StatusLines $st -Items $items -RecKey '3'
@@ -159,29 +194,31 @@ function Show-CommonTasks {
             continue
         }
 
+        if ((@('1','2','3','4','5','6','7') -contains $c) -and -not (Enter-AppFolder)) { Pause-Key; continue }
         switch ($c) {
             '1' { Write-Host ''; Write-Host '  새 Railway 프로젝트를 만듭니다.' -ForegroundColor Gray; & railway init; Pause-Key }
-            '2' { Write-Host ''; Write-Host '  이 폴더를 이미 있는 프로젝트에 연결합니다.' -ForegroundColor Gray; & railway link; Pause-Key }
+            '2' { Write-Host ''; Write-Host '  앱 폴더를 이미 있는 프로젝트에 연결합니다.' -ForegroundColor Gray; & railway link; Pause-Key }
             '3' {
-                Write-Host ''
-                Write-Host '  *주의* 이 폴더의 내용이 인터넷에 진짜 공개됩니다.' -ForegroundColor Yellow
-                Write-Host '  먼저 1=프로젝트 시작 또는 2=연결 이 되어 있어야 해요.' -ForegroundColor Gray
-                $yes = Read-Host '  공개하려면 대문자로 YES 입력 (아니면 그냥 Enter)'
-                if ($yes -cne 'YES') { Write-Host '  취소했습니다.' -ForegroundColor Gray; Pause-Key }
-                else { Write-Host ''; & railway up; Pause-Key }
+                Write-Host '  *주의* 위 폴더의 내용이 인터넷에 올라갑니다.' -ForegroundColor Yellow
+                if (Confirm-Key '배포할까요?') { Write-Host ''; & railway up . --path-as-root }
+                else { Write-Host '  취소했습니다.' -ForegroundColor Gray }
+                Pause-Key
             }
-            '4' {
-                Write-Host ''
-                Write-Host '  *주의* 최근에 올린 내용을 다시 인터넷에 공개합니다.' -ForegroundColor Yellow
-                $yes = Read-Host '  다시 공개하려면 대문자로 YES 입력 (아니면 그냥 Enter)'
-                if ($yes -cne 'YES') { Write-Host '  취소했습니다.' -ForegroundColor Gray; Pause-Key }
-                else { Write-Host ''; & railway redeploy; Pause-Key }
-            }
+            '4' { Write-Host ''; Write-Host '  최근에 올린 내용을 다시 배포합니다.' -ForegroundColor Gray; & railway redeploy -y; Pause-Key }
             '5' { Write-Host ''; Write-Host '  실시간 로그입니다. 멈추려면 Ctrl+C.' -ForegroundColor Gray; & railway logs; Pause-Key }
             '6' { Write-Host ''; Write-Host '  ==== 프로젝트 상태 ====' -ForegroundColor Cyan; Write-Host ''; & railway status; Pause-Key }
             '7' { Write-Host ''; Write-Host '  ==== 환경변수 ====' -ForegroundColor Cyan; Write-Host ''; & railway variables; Pause-Key }
+            '9' {
+                $picked = Select-AppFolder (Get-AppFolder)
+                if ($picked) {
+                    $why = Test-AppFolder $picked $Root
+                    if ($why) { Write-Host '  이 폴더는 고를 수 없어요 (키트 폴더, 사용자 폴더, 드라이브 맨 위).' -ForegroundColor Yellow }
+                    else { Set-AppFolder $picked; Write-Host ("  앱 폴더: {0}" -f $picked) -ForegroundColor Green }
+                }
+                Pause-Key
+            }
             '8' {
-                Start-Process -FilePath (Join-Path $Root 'RUN.bat')
+                Start-Process -FilePath (Join-Path $Root 'RUN.bat') -ArgumentList '--classic'
                 Write-Host ''
                 Write-Host '  전체 기능 창(새 검은 창)을 열었어요. 이 창은 그대로 두세요.' -ForegroundColor Gray
                 Pause-Key
@@ -189,10 +226,11 @@ function Show-CommonTasks {
             '0' { $go = $false }
             default {
                 Write-Host ''
-                Write-Host '  그 번호는 없어요. 0~8 중에서 골라주세요.' -ForegroundColor Yellow
+                Write-Host '  그 번호는 없어요. 0~9 중에서 (앱 폴더 바꾸기는 9) 골라주세요.' -ForegroundColor Yellow
                 Start-Sleep -Seconds 2
             }
         }
+        Set-Location -LiteralPath $Root
     }
 }
 
@@ -281,7 +319,7 @@ function Show-Diagnose {
             '1' {
                 Write-Host ''
                 Write-Host '  설치 창(검은 창)이 열립니다. 끝나면 돌아와 [3] 다시 점검 하세요.' -ForegroundColor Gray
-                Start-Process -FilePath (Join-Path $Root 'INSTALL.bat')
+                Start-Process -FilePath (Join-Path $Root 'INSTALL.bat') -ArgumentList '--classic'
                 Pause-Key
             }
             '2' {
@@ -300,6 +338,7 @@ function Show-Diagnose {
 #   - 가장 흔한 작업(설치/로그인/상태/프로젝트)을 홈에서 바로 1번에 실행
 #   - 배포/로그/환경변수 등 30가지 전부는 [5] 전체 기능 메뉴(RUN.bat)에 보존
 # =====================================================================
+if ($MyInvocation.InvocationName -eq '.') { return }
 $running = $true
 while ($running) {
     $hasNode = Has-Command 'node'
@@ -360,10 +399,9 @@ while ($running) {
                 Write-Host '  Node.js(필수 부품)가 없어도 키트가 다른 방법을 자동 시도합니다.' -ForegroundColor Yellow
                 Write-Host '  (가장 매끄럽게 깔려면 nodejs.org 에서 LTS 설치 후, 다시 [1] 설치.)' -ForegroundColor Yellow
             }
-            Start-Process -FilePath (Join-Path $Root 'INSTALL.bat')
-            Write-Host ''
-            Write-Host '  설치가 끝나면 이 창으로 돌아와 아무 키나 누르세요. 상태를 다시 확인합니다.' -ForegroundColor Gray
-            Pause-Key
+            Write-Host '  설치가 끝나면 이 화면이 저절로 새로 고쳐집니다.' -ForegroundColor Gray
+            Start-Process -FilePath (Join-Path $Root 'INSTALL.bat') -ArgumentList '--classic' -Wait
+            [void](Refresh-SessionPath)
         }
         '2' {
             if (-not $hasRw) {
@@ -414,8 +452,8 @@ while ($running) {
         }
         '6' {
             Write-Host ''
-            Write-Host '  제거 창을 엽니다. 정말 지울지 한 번 더 물어봅니다(DELETE 입력).' -ForegroundColor Gray
-            Start-Process -FilePath (Join-Path $Root 'UNINSTALL.bat')
+            Write-Host '  제거 창을 엽니다. 정말 지울지 한 번 더 물어봅니다(1 키).' -ForegroundColor Gray
+            Start-Process -FilePath (Join-Path $Root 'UNINSTALL.bat') -ArgumentList '--classic'
             Pause-Key
         }
         '7' {

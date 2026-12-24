@@ -1,5 +1,14 @@
 @echo off
 chcp 949 >nul 2>&1
+
+REM Window first. --classic / --gui / --menu, or any failure, keeps the console below.
+if /i "%~1"=="--classic" goto :CONSOLE
+if /i "%~1"=="--gui" goto :CONSOLE
+if /i "%~1"=="--menu" goto :CONSOLE
+if not exist "%~dp0lib\dashboard\launch.ps1" goto :CONSOLE
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dashboard\launch.ps1" -Screen install
+if not errorlevel 1 exit /b 0
+:CONSOLE
 setlocal EnableDelayedExpansion
 title Railway CLI - 설치 (Installer)
 
@@ -17,6 +26,10 @@ set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 cd /d "%SCRIPT_DIR%"
 
+REM --gui = 대시보드 창에서 실행: 묻지 않고, 멈추지 않는다.
+set "GUI=0"
+if /i "%~1"=="--gui" set "GUI=1"
+
 REM Inject likely Railway install folders into this session's PATH
 REM so freshly-installed tools become callable inside this script.
 set "PATH=%LOCALAPPDATA%\Programs\Railway;%PATH%"
@@ -32,7 +45,7 @@ echo Script:  %~f0 >> "%LOG_FILE%"
 echo Folder:  %SCRIPT_DIR% >> "%LOG_FILE%"
 echo. >> "%LOG_FILE%"
 
-cls
+if "%GUI%"=="0" cls
 echo.
 echo +==========================================================+
 echo ^|                                                          ^|
@@ -54,7 +67,7 @@ echo  기록 파일 (Log file):
 echo    %LOG_FILE%
 echo.
 echo  잠시 후 시작합니다... (아무 키나 누르면 바로)  Starting now...
-timeout /t 2 >nul 2>&1
+if "%GUI%"=="0" timeout /t 2 >nul 2>&1
 
 REM ============================================================
 REM PRE-CHECK - INTERNET REACHABILITY
@@ -105,58 +118,37 @@ if "%RW_MULTI%"=="1" echo  [WARN] Railway is installed in MORE THAN ONE folder.
 if "%RW_MULTI%"=="1" echo         Run UNINSTALL.bat first if you want a clean state.
 
 echo.
-echo  Auto-updating to the latest version. No input needed.
-echo  Running: railway upgrade
+echo  최신 버전인지 확인하고, 필요하면 업데이트합니다. 입력할 것은 없습니다.
+echo  Checking for a newer version. No input needed.
 echo Auto-update started. Existing version: !EXISTING_VER! >> "%LOG_FILE%"
-timeout /t 2 >nul 2>&1
+if not exist "%SCRIPT_DIR%\lib\rw-cli.ps1" goto :UPDATE_NO_TOOL
 echo  -----------------------------------------------------------
-call railway upgrade
-set "UPG_RC=%ERRORLEVEL%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" update
+set "UPD_RC=%ERRORLEVEL%"
 echo  -----------------------------------------------------------
-echo railway upgrade exit code: %UPG_RC% >> "%LOG_FILE%"
-if %UPG_RC% NEQ 0 goto :UPDATE_FAILED_FALLBACK
-
-set "NEW_VER=unknown"
-for /f "delims=" %%v in ('railway --version 2^>nul') do set "NEW_VER=%%v"
-echo.
-if "!NEW_VER!"=="!EXISTING_VER!" goto :UPDATE_NO_CHANGE
-
-echo +==========================================================+
-echo ^|                                                          ^|
-echo ^|             UPDATE COMPLETE!                             ^|
-echo ^|                                                          ^|
-echo +==========================================================+
-echo.
-echo    Was: !EXISTING_VER!
-echo    Now: !NEW_VER!
-goto :UPDATE_FINAL
-
-:UPDATE_NO_CHANGE
-echo +==========================================================+
-echo ^|                                                          ^|
-echo ^|             ALREADY UP TO DATE                           ^|
-echo ^|                                                          ^|
-echo +==========================================================+
-echo.
-echo    Version: !EXISTING_VER!
-echo    Your Railway CLI is already on the latest version.
-
-:UPDATE_FINAL
+echo update result code: %UPD_RC% >> "%LOG_FILE%"
+REM 4 = 설치돼 있지만 실행이 안 됨. 이때만 다시 설치한다.
+if %UPD_RC% EQU 4 goto :UPDATE_BROKEN
 echo.
 echo  Run RUN.bat in this folder to use Railway easily.
 echo  Install log: %LOG_FILE%
-echo.
-echo  This window can be closed safely now. Press any key to exit.
-echo Update finished. !EXISTING_VER! to !NEW_VER! >> "%LOG_FILE%"
 echo Finished: %DATE% %TIME% >> "%LOG_FILE%"
-pause
-exit /b 0
+if "%GUI%"=="1" exit /b %UPD_RC%
+if %UPD_RC% NEQ 0 pause
+if %UPD_RC% EQU 0 timeout /t 15
+exit /b %UPD_RC%
 
-:UPDATE_FAILED_FALLBACK
+:UPDATE_NO_TOOL
+echo  [안내] lib\rw-cli.ps1 파일이 없어 업데이트를 확인하지 못했습니다.
+echo         키트를 다시 내려받아 주세요 (Kit files are incomplete).
+if "%GUI%"=="0" pause
+exit /b 2
+
+:UPDATE_BROKEN
 echo.
-echo  'railway upgrade' did not finish cleanly (exit %UPG_RC%).
-echo  Falling back to a full reinstall via npm/binary download...
-echo Update failed, falling back to full reinstall. >> "%LOG_FILE%"
+echo  설치된 railway가 실행되지 않아 다시 설치합니다.
+echo  Existing railway does not run. Reinstalling...
+echo Existing install does not run, reinstalling. >> "%LOG_FILE%"
 goto :NO_EXISTING
 
 :NOT_YET_INSTALLED
@@ -234,7 +226,7 @@ if "%HAS_NPM%"=="0" if "%HAS_POWERSHELL%"=="1" echo    Method 1: download from G
 
 echo.
 echo  Starting installation... (press any key to skip the wait)
-timeout /t 2 >nul 2>&1
+if "%GUI%"=="0" timeout /t 2 >nul 2>&1
 
 REM ============================================================
 REM STEP 3 - INSTALL
@@ -327,7 +319,7 @@ echo    2. Download Railway manually from:
 echo       https://github.com/railwayapp/cli/releases/latest
 echo.
 echo All methods failed. Final result: FAILED >> "%LOG_FILE%"
-pause
+if "%GUI%"=="0" pause
 exit /b 3
 
 :NO_INSTALLER
@@ -345,7 +337,7 @@ echo.
 echo  Please install Node.js, then run INSTALL.bat again.
 echo.
 echo No installer tool available. Final result: FAILED >> "%LOG_FILE%"
-pause
+if "%GUI%"=="0" pause
 exit /b 2
 
 REM ============================================================
@@ -362,37 +354,19 @@ REM Refresh current session PATH so STEP 5 can find the new exe
 set "PATH=%LOCALAPPDATA%\Programs\Railway;%PATH%"
 set "PATH=%APPDATA%\npm;%PATH%"
 
-if "%INSTALL_METHOD%"=="npm" goto :PATH_NPM
-goto :PATH_BINARY
-
-:PATH_NPM
-echo  npm installs Railway into:
-echo    %APPDATA%\npm
-echo  Making sure that folder is on your user PATH...
-call :WRITE_PATHADD_PS1
-if not exist "%TEMP%\railway_pathadd.ps1" goto :PATH_NPM_NOPS
-powershell -NoProfile -ExecutionPolicy Bypass -File "%TEMP%\railway_pathadd.ps1" -AddPath "%APPDATA%\npm"
-del "%TEMP%\railway_pathadd.ps1" >nul 2>&1
+set "PATH_DIR=%LOCALAPPDATA%\Programs\Railway"
+if "%INSTALL_METHOD%"=="npm" set "PATH_DIR=%APPDATA%\npm"
+echo  Making sure this folder is on your user PATH:
+echo    !PATH_DIR!
+if not exist "%SCRIPT_DIR%\lib\rw-cli.ps1" goto :PATH_MANUAL
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" path-add "!PATH_DIR!"
+if %ERRORLEVEL% NEQ 0 goto :PATH_MANUAL
 goto :STEP_VERIFY
 
-:PATH_NPM_NOPS
-echo  [WARN] Could not write the PATH updater to TEMP.
-echo         If 'railway' is not found later, add this to PATH manually:
-echo           %APPDATA%\npm
-goto :STEP_VERIFY
-
-:PATH_BINARY
-echo  Adding Railway folder to your user PATH (persistent)...
-call :WRITE_PATHADD_PS1
-if not exist "%TEMP%\railway_pathadd.ps1" goto :PATH_BINARY_NOPS
-powershell -NoProfile -ExecutionPolicy Bypass -File "%TEMP%\railway_pathadd.ps1" -AddPath "%LOCALAPPDATA%\Programs\Railway"
-del "%TEMP%\railway_pathadd.ps1" >nul 2>&1
-goto :STEP_VERIFY
-
-:PATH_BINARY_NOPS
-echo  [WARN] Could not write the PATH updater to TEMP.
+:PATH_MANUAL
+echo  [WARN] PATH를 자동으로 바꾸지 못했습니다. 아래 폴더를 직접 추가해 주세요.
 echo         Please add this folder to your PATH manually:
-echo           %LOCALAPPDATA%\Programs\Railway
+echo           !PATH_DIR!
 goto :STEP_VERIFY
 
 REM ============================================================
@@ -443,12 +417,12 @@ echo  나중에 지우려면 UNINSTALL.bat 실행.  To remove later, run UNINSTALL.bat.
 echo.
 echo  기록 파일 (Install log): %LOG_FILE%
 echo.
-echo  이제 이 창을 닫아도 됩니다. 아무 키나 누르면 종료.
-echo  This window can be closed safely now. Press any key to exit.
+echo  이 창은 15초 뒤 저절로 닫힙니다. 아무 키나 누르면 바로 닫힙니다.
+echo  This window closes by itself in 15 seconds.
 echo Install method: %INSTALL_METHOD% >> "%LOG_FILE%"
 echo Final result: SUCCESS >> "%LOG_FILE%"
 echo Finished: %DATE% %TIME% >> "%LOG_FILE%"
-pause
+if "%GUI%"=="0" timeout /t 15
 exit /b 0
 
 REM ============================================================
@@ -545,39 +519,6 @@ if exist "%PS1FILE%" del "%PS1FILE%" >nul 2>&1
 >>"%B64FILE%" echo aW9uIFNpbGVudGx5Q29udGludWUKCldyaXRlLUhvc3QgKCcgICAgICAgICBJbnN0
 >>"%B64FILE%" echo YWxsZWQgdG86ICcgKyAoSm9pbi1QYXRoICRpbnN0YWxsRGlyICdyYWlsd2F5LmV4
 >>"%B64FILE%" echo ZScpKQpleGl0IDAK
-
-certutil -decode "%B64FILE%" "%PS1FILE%" >nul 2>&1
-del "%B64FILE%" >nul 2>&1
-exit /b 0
-
-REM ============================================================
-REM Helper subroutine: write the PowerShell PATH-add script
-REM ============================================================
-:WRITE_PATHADD_PS1
-set "B64FILE=%TEMP%\railway_pathadd.b64"
-set "PS1FILE=%TEMP%\railway_pathadd.ps1"
-if exist "%B64FILE%" del "%B64FILE%" >nul 2>&1
-if exist "%PS1FILE%" del "%PS1FILE%" >nul 2>&1
-
->"%B64FILE%" echo cGFyYW0oW3N0cmluZ10kQWRkUGF0aCkKJEVycm9yQWN0aW9uUHJlZmVyZW5jZSA9
->>"%B64FILE%" echo ICdTdG9wJwp0cnkgeyBbQ29uc29sZV06Ok91dHB1dEVuY29kaW5nID0gW1N5c3Rl
->>"%B64FILE%" echo bS5UZXh0LkVuY29kaW5nXTo6VVRGOCB9IGNhdGNoIHt9CmlmIChbc3RyaW5nXTo6
->>"%B64FILE%" echo SXNOdWxsT3JFbXB0eSgkQWRkUGF0aCkpIHsKICAgIFdyaXRlLUhvc3QgJyAgW0VS
->>"%B64FILE%" echo Uk9SXSBBZGRQYXRoIGFyZ3VtZW50IGlzIGVtcHR5LicKICAgIGV4aXQgMQp9CiRw
->>"%B64FILE%" echo ID0gW0Vudmlyb25tZW50XTo6R2V0RW52aXJvbm1lbnRWYXJpYWJsZSgnUGF0aCcs
->>"%B64FILE%" echo ICdVc2VyJykKaWYgKCRudWxsIC1lcSAkcCkgeyAkcCA9ICcnIH0KJGV4aXN0cyA9
->>"%B64FILE%" echo ICRmYWxzZQpmb3JlYWNoICgkcGFydCBpbiAkcC5TcGxpdCgnOycpKSB7CiAgICBp
->>"%B64FILE%" echo ZiAoJHBhcnQuVHJpbUVuZCgnXCcpIC1pZXEgJEFkZFBhdGguVHJpbUVuZCgnXCcp
->>"%B64FILE%" echo KSB7ICRleGlzdHMgPSAkdHJ1ZTsgYnJlYWsgfQp9CmlmICgkZXhpc3RzKSB7CiAg
->>"%B64FILE%" echo ICBXcml0ZS1Ib3N0ICcgIFtPS10gUEFUSCBhbHJlYWR5IGNvbnRhaW5zIHRoZSBS
->>"%B64FILE%" echo YWlsd2F5IGZvbGRlci4nCn0gZWxzZSB7CiAgICAkbmV3UCA9ICRwLlRyaW1FbmQo
->>"%B64FILE%" echo JzsnKQogICAgaWYgKCRuZXdQLkxlbmd0aCAtZ3QgMCkgeyAkbmV3UCA9ICRuZXdQ
->>"%B64FILE%" echo ICsgJzsnICsgJEFkZFBhdGggfSBlbHNlIHsgJG5ld1AgPSAkQWRkUGF0aCB9CiAg
->>"%B64FILE%" echo ICBbRW52aXJvbm1lbnRdOjpTZXRFbnZpcm9ubWVudFZhcmlhYmxlKCdQYXRoJywg
->>"%B64FILE%" echo JG5ld1AsICdVc2VyJykKICAgIFdyaXRlLUhvc3QgKCcgIFtPS10gQWRkZWQgdG8g
->>"%B64FILE%" echo dXNlciBQQVRIOiAnICsgJEFkZFBhdGgpCiAgICBXcml0ZS1Ib3N0ICcgICAgICAg
->>"%B64FILE%" echo T3BlbiBhIE5FVyBDb21tYW5kIFByb21wdCB0byBzZWUgdGhlIGNoYW5nZS4nCn0K
->>"%B64FILE%" echo ZXhpdCAwCg==
 
 certutil -decode "%B64FILE%" "%PS1FILE%" >nul 2>&1
 del "%B64FILE%" >nul 2>&1
