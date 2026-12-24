@@ -264,6 +264,12 @@ Describe 'Get-RailwayInfo / Update-Railway' {
         (Update-Railway { $bad } $download $runPm).result | Should Be 'failed'
         Hash "$binDir\railway.exe" | Should Be $h
     }
+    It 'does not run a download that comes without a checksum' {
+        Install-Binary $old; $h = Hash "$binDir\railway.exe"
+        $bare = @{ version = '2.0.0'; url = $archive; sha256 = '' }
+        (Update-Railway { $bare } $download $runPm).result | Should Be 'failed'
+        Hash "$binDir\railway.exe" | Should Be $h
+    }
     It 'keeps the old file when the download is not the promised version' {
         Install-Binary $old; $h = Hash "$binDir\railway.exe"
         $wrong = New-Release '3.0.0' $archive

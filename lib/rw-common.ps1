@@ -231,7 +231,7 @@ function Install-ReleaseBinary($Release, [string]$Target, [scriptblock]$Download
         New-Item -ItemType Directory -Force -Path $work | Out-Null
         $archive = Join-Path $work 'railway.tar.gz'
         & $Download $Release.url $archive | Out-Null
-        if ($Release.sha256 -and (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine $Release.sha256) { return $false }
+        if (-not $Release.sha256 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine $Release.sha256) { return $false }
         & ($env:SystemRoot + '\System32\tar.exe') -xzf $archive -C $work 2>$null
         $new = Join-Path $work 'railway.exe'
         if (-not (Test-Path -LiteralPath $new) -or (Get-ExeVersion $new) -ne $Release.version) { return $false }
