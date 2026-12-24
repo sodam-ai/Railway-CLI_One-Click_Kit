@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Railway 원클릭 도우미</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#F2F4FA;--surf:#fff;--ink:#0E1A38;--ink2:#46527A;--ink3:#5F6A8C;--pri:#2B59FF;--pri-d:#1E45D6;--pri-t:#EAF0FF;--line:#E3E7F1;--line2:#D2D8E8;--ok:#0F7A55;--okbg:#E2F5EC;--warn:#8A5A00;--warnbg:#FFF4D6;--bad:#B3261E;--badbg:#FDECEA;
+  --font:"Segoe UI","맑은 고딕","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg)}
+body{font-family:var(--font);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere;word-break:keep-all}
+[hidden]{display:none!important}
+button,select{font:inherit}
+button{cursor:pointer}
+button[disabled]{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid rgba(43,89,255,.4);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.brand{font-weight:700;font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink);font-size:14px;font-weight:600}
+nav button[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:#fff}
+main{max-width:960px;margin:0 auto;padding:24px 16px 80px;display:flex;flex-direction:column;gap:18px}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+h1{margin:0;font-size:28px;line-height:1.25;letter-spacing:-.02em}
+h2{margin:0;font-size:19px}
+p{margin:0;color:var(--ink2)}
+ul{margin:0;padding-left:20px;color:var(--ink2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+.card .lb{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink3)}
+.card .lv{display:block;margin-top:6px;font-size:18px;font-weight:700;line-height:1.35}
+.dot{width:9px;height:9px;border-radius:50%;background:#AEB8D3;flex:none}
+.card.ok .dot{background:#1BA672}
+.card.warn .dot{background:#E39B14}
+.card.bad .dot{background:#D6372B}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.path{background:var(--pri-t);border-radius:12px;padding:10px 14px;font-size:14.5px;white-space:pre-line;word-break:break-all;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:8px 20px;border-radius:13px;border:1px solid var(--line2);background:#fff;color:var(--ink);font-weight:700;max-width:100%}
+.btn.pri{border-color:transparent;color:#fff;background:linear-gradient(180deg,#4B7AFF,#2B59FF);box-shadow:0 10px 22px -10px rgba(43,89,255,.8)}
+.btn.big{min-height:62px;font-size:20px;width:100%}
+.btn.bad{border-color:transparent;background:var(--bad);color:#fff}
+.btn.sm{min-height:36px;padding:4px 14px;font-size:14px}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line2);padding:0 10px;max-width:100%}
+.note{border-radius:14px;padding:12px 16px;border:1px solid var(--line2);background:#F3F6FF}
+.note.ok{background:var(--okbg);border-color:#A9DFC6;color:#0A5239}
+.note.warn{background:var(--warnbg);border-color:#F0D58A;color:#4B2F00}
+.note.bad{background:var(--badbg);border-color:#F4BDB8;color:#6B1410}
+pre{margin:0;background:#0E1A38;color:#E3EAFF;border-radius:14px;padding:14px 16px;max-height:340px;min-height:70px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:13px/1.55 Consolas,"D2Coding",monospace}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tiles button{text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;font-weight:600;color:var(--ink)}
+.tiles button b{display:block;font-size:12px;color:var(--ink3)}
+.dom{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:10px 14px;word-break:break-all}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">Railway 원클릭 도우미</span>
+  <nav>
+    <button data-view="home">홈</button>
+    <button data-view="install">설치·업데이트</button>
+    <button data-view="deploy">배포</button>
+    <button data-view="logs">로그</button>
+    <button data-view="domain">공개 주소</button>
+    <button data-view="features">기능</button>
+    <button data-view="uninstall">제거</button>
+    <button data-view="help">도움말</button>
+  </nav>
+</header>
+<main>
+  <div id="notice" class="note bad" role="alert" hidden></div>
+
+  <section id="view-home" hidden>
+    <h1>지금 상태</h1>
+    <div class="cards">
+      <div class="card" id="card-install"><span class="lb"><i class="dot"></i>설치</span><span class="lv">확인 중…</span></div>
+      <div class="card" id="card-login"><span class="lb"><i class="dot"></i>로그인</span><span class="lv">확인 중…</span></div>
+      <div class="card" id="card-folder"><span class="lb"><i class="dot"></i>내 앱 폴더</span><span class="lv">확인 중…</span></div>
+      <div class="card" id="card-link"><span class="lb"><i class="dot"></i>프로젝트 연결</span><span class="lv">확인 중…</span></div>
+    </div>
+    <div class="note warn" data-folder-warn hidden></div>
+    <div class="panel">
+      <h2>지금 할 일</h2>
+      <div id="next-note" class="path" hidden></div>
+      <select id="workspace" data-workspace aria-label="작업공간" hidden></select>
+      <button id="next" class="btn pri big" disabled>확인 중…</button>
+      <div class="row">
+        <button class="btn sm" data-do="refresh">다시 확인</button>
+        <button id="home-pick" class="btn sm" data-do="pick">앱 폴더 바꾸기</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-install" hidden>
+    <h1>설치·업데이트</h1>
+    <div class="panel">
+      <div id="install-state" class="path"></div>
+      <div class="row">
+        <button id="install-go" class="btn pri">설치하기</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-login" hidden>
+    <h1>로그인</h1>
+    <div class="panel">
+      <p>버튼을 누르면 브라우저가 열려요. 거기서 승인하면 끝입니다.</p>
+      <div class="row"><button id="login-go" class="btn pri">로그인</button></div>
+    </div>
+  </section>
+
+  <section id="view-deploy" hidden>
+    <h1>배포</h1>
+    <div class="note warn" data-folder-warn hidden></div>
+    <div class="panel">
+      <div id="deploy-info" class="path"></div>
+      <select id="workspace-deploy" data-workspace aria-label="작업공간" hidden></select>
+      <div class="row">
+        <button id="deploy-go" class="btn pri" hidden>지금 배포</button>
+        <button id="deploy-new" class="btn pri" hidden>새 프로젝트를 만들어 배포</button>
+        <button id="redeploy" class="btn" hidden>다시 배포</button>
+        <button id="link-console" class="btn" hidden>이미 있는 프로젝트에 연결</button>
+        <button class="btn" data-do="pick">앱 폴더 바꾸기</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-logs" hidden>
+    <h1>로그</h1>
+    <div class="note" data-need-link hidden></div>
+    <div class="row">
+      <button class="btn" data-run="logs">실행 로그 새로 고침</button>
+      <button class="btn" data-run="build-logs">빌드 로그 보기</button>
+    </div>
+  </section>
+
+  <section id="view-domain" hidden>
+    <h1>공개 주소</h1>
+    <div class="note" data-need-link hidden></div>
+    <div class="panel">
+      <div id="domains"></div>
+      <p>아래 버튼을 누르면 <b>누구나 접속할 수 있는 주소가 생깁니다.</b></p>
+      <div class="row">
+        <button id="domain-create" class="btn pri">공개 주소 만들기</button>
+        <button class="btn" data-run="domain-list">목록 새로 고침</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-features" hidden>
+    <h1>기능</h1>
+    <p>누르면 검은 창이 그 기능에서 바로 열립니다.</p>
+    <div id="tiles" class="tiles"></div>
+  </section>
+
+  <section id="view-uninstall" hidden>
+    <h1>제거</h1>
+    <div class="panel">
+      <p><b>지워지는 것</b></p>
+      <ul><li>Railway CLI 프로그램</li><li>이 PC의 로그인 정보와 폴더 연결 정보</li><li>기억해 둔 앱 폴더 위치</li></ul>
+      <p><b>남는 것</b></p>
+      <ul><li>내 코드(앱 폴더)</li><li>Railway 사이트에 있는 프로젝트</li></ul>
+      <div class="row"><button id="uninstall-go" class="btn">제거하기</button></div>
+      <div id="uninstall-confirm" class="note bad" hidden>
+        <p>정말 제거할까요?</p>
+        <div class="row">
+          <button id="uninstall-yes" class="btn bad">제거</button>
+          <button id="uninstall-no" class="btn">취소</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-help" hidden>
+    <h1>도움말</h1>
+    <div class="panel">
+      <ul>
+        <li>순서: 설치 → 로그인 → 내 앱 폴더 고르기 → 배포. 홈의 큰 버튼만 따라가면 됩니다.</li>
+        <li>키트 폴더와 내 앱 폴더는 따로 두세요. 섞여 있으면 배포하지 않습니다.</li>
+        <li>검은 창으로 쓰고 싶으면 bat 파일 뒤에 <b>--classic</b> 을 붙여 실행하세요.</li>
+      </ul>
+      <div class="row">
+        <button id="open-guide" class="btn">사용설명서 열기</button>
+        <button id="open-folder" class="btn">앱 폴더 열기</button>
+        <button id="open-site" class="btn">Railway 사이트 열기</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="work" class="panel" hidden>
+    <h2 id="work-title"></h2>
+    <div id="result" class="note" role="status" hidden></div>
+    <div class="row">
+      <button id="login-url" class="btn" hidden>브라우저가 안 열리면 여기를 누르세요</button>
+      <button id="stop" class="btn" hidden>중단</button>
+    </div>
+    <pre id="log" aria-label="진행 기록"></pre>
+  </section>
+</main>
+
+<script nonce="__KIT_NONCE__">
+(function () {
+  "use strict";
+  var TOKEN = "__KIT_TOKEN__";
+  var screen = new URLSearchParams(location.search).get("s") || "home";
+  var START = { home: "home", install: "install", features: "features", uninstall: "uninstall" };
+  var TITLES = { install: "설치", update: "업데이트 확인", uninstall: "제거", login: "로그인", deploy: "배포", "deploy-new": "새 프로젝트 배포",
+    redeploy: "다시 배포", logs: "실행 로그", "build-logs": "빌드 로그", "domain-list": "주소 목록", "domain-create": "공개 주소 만들기" };
+  var REASONS = {
+    "save-failed": "앱 폴더를 저장하지 못했어요. 백신이나 폴더 권한을 확인한 뒤 다시 골라 주세요.",
+    "kit": "키트 폴더를 앱 폴더 밖으로 옮겨 주세요. 키트 폴더는 배포할 수 없어요.",
+    "contains-kit": "키트 폴더를 앱 폴더 밖으로 옮겨 주세요. 지금 고른 폴더 안에 키트가 들어 있어요.",
+    "drive-root": "드라이브 맨 위(C:\\ 등)는 통째로 올릴 수 없어요. 앱이 든 폴더를 골라 주세요.",
+    "home": "사용자 폴더 전체(또는 그 위 폴더)는 올릴 수 없어요. 앱이 든 폴더를 골라 주세요.",
+    "personal": "바탕 화면·문서·다운로드 같은 폴더를 통째로 올릴 수는 없어요. 그 안의 앱 폴더를 골라 주세요.",
+    "system": "윈도우·프로그램 폴더나 로그인 정보가 든 폴더(AppData, .ssh 등)는 올릴 수 없어요. 앱이 든 폴더를 골라 주세요."
+  };
+  var ERRORS = { folder: "앱 폴더를 다시 골라 주세요.", "not-installed": "먼저 설치해 주세요.", link: "프로젝트 연결 상태가 바뀌었어요. 다시 확인합니다.",
+    workspace: "작업공간을 골라 주세요.", busy: "다른 작업이 진행 중이에요.", confirm: "확인이 필요해요." };
+  var GROUPS = ["로그인 (브라우저)", "로그인 (브라우저 없이)", "로그아웃", "내 계정 보기", "버전 보기", "업데이트", "새 프로젝트 시작", "프로젝트에 연결",
+    "연결 해제", "내 프로젝트 목록", "프로젝트 상태", "브라우저에서 열기", "배포", "다시 배포", "서비스 내리기 (주의)", "서비스 선택", "DB/플러그인 추가",
+    "실시간 로그", "빌드 로그", "셸 열기", "명령 실행", "SSH 접속", "플러그인 접속", "환경변수 보기", "환경 선택", "커스텀 도메인", "볼륨 관리",
+    "문서 열기", "도움말 보기", "직접 명령 입력 (고급)"];
+
+  var info = null, account = null, view = "home", run = null, busy = false, entered = false, chosenWorkspace = "", domains = [], accountSeq = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function all(selector) { return Array.prototype.slice.call(document.querySelectorAll(selector)); }
+  function sleep(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
+  function show(el, on) { el.hidden = !on; }
+
+  function notice(text) { $("notice").textContent = text || ""; show($("notice"), !!text); }
+
+  async function api(path, body) {
+    var options = { headers: { "X-Kit-Token": TOKEN } };
+    if (body !== undefined) { options.method = "POST"; options.body = JSON.stringify(body); options.headers["Content-Type"] = "application/json"; }
+    try {
+      var response = await fetch(path, options);
+      return await response.json();
+    } catch (error) {
+      notice("창과 연결이 끊겼어요. 이 창을 닫고 bat 파일을 다시 실행해 주세요.");
+      throw error;
+    }
+  }
+
+  /* ---- state ---- */
+  function installed() { return !!(info && info.rw && info.rw.found && info.rw.runs); }
+  function folderOk() { return !!(info && info.folder && !info.folder.reason); }
+  function linked() { return folderOk() && account && account.link === "linked"; }
+  function manyWorkspaces() { return !!(account && account.workspaces && account.workspaces.length > 1); }
+
+  async function loadInfo() {
+    var answer = await api("/api/info");
+    if (answer.err) { notice("상태를 읽지 못했어요. 이 창을 닫고 bat 파일을 다시 실행해 주세요."); throw new Error(answer.err); }
+    info = answer; render();
+  }
+  async function loadAccount() {
+    var mine = ++accountSeq;
+    account = null; render();
+    var answer = await api("/api/account");
+    if (mine !== accountSeq) return;
+    account = answer; render();
+    enter();
+  }
+  async function refresh() { notice(""); await loadInfo(); await loadAccount(); }
+
+  /* ---- drawing ---- */
+  function card(id, text, tone, title) {
+    var el = $(id);
+    el.className = "card " + (tone || "");
+    var value = el.querySelector(".lv");
+    value.textContent = text;
+    value.title = title || "";
+  }
+
+  function leaf(path) { var parts = String(path).split("\\").filter(Boolean); return parts.length ? parts[parts.length - 1] : path; }
+
+  function nextStep() {
+    if (busy) return { label: "진행 중인 작업 보기", go: function () { setView(run.view); } };
+    if (!info) return { label: "확인 중…" };
+    if (!installed()) return { label: "설치하기", go: function () { start("install", {}, "install"); } };
+    if (!account) return { label: "확인 중…" };
+    if (account.login === "out") return { label: "로그인", go: function () { start("login", {}, "login"); } };
+    if (account.login !== "in") return { label: "다시 확인", go: refresh, note: "로그인 상태를 확인하지 못했어요. 인터넷 연결을 확인해 주세요." };
+    if (!folderOk()) return { label: "앱 폴더 고르기", go: pick, note: "인터넷에 올릴 앱이 든 폴더를 한 번만 골라 주세요." };
+    var where = "올라갈 폴더: " + info.folder.path;
+    if (account.link === "none") {
+      return { label: "새 프로젝트를 만들어 배포", go: deployNew, wait: manyWorkspaces() && !chosenWorkspace,
+        note: where + "\nRailway에 새 프로젝트를 만들고 이 폴더를 올립니다." };
+    }
+    if (account.link !== "linked") return { label: "다시 확인", go: refresh, note: "프로젝트 연결 상태를 확인하지 못해 배포를 잠시 막았어요." };
+    return { label: "배포하기", go: deploy, note: where + "\n프로젝트: " + (account.project || "(이름 확인 못 함)") };
+  }
+
+  function renderWorkspaces(wanted) {
+    all("[data-workspace]").forEach(function (select) {
+      show(select, wanted);
+      if (!wanted) return;
+      select.textContent = "";
+      [{ id: "", name: "작업공간을 골라 주세요" }].concat(account.workspaces).forEach(function (w) {
+        var option = document.createElement("option");
+        option.value = w.id; option.textContent = w.name;
+        select.appendChild(option);
+      });
+      select.value = chosenWorkspace;
+    });
+  }
+
+  function render() {
+    all("section[id^=view-]").forEach(function (s) { show(s, s.id === "view-" + view); });
+    all("nav button").forEach(function (b) { b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"); });
+    show($("work"), !!run && run.view === view);
+    $("stop").hidden = !busy;
+    if (!info) return;
+
+    var rw = info.rw;
+    if (installed()) card("card-install", "v" + rw.version, "ok", rw.path);
+    else card("card-install", rw.found ? "실행되지 않음" : "설치 안 됨", "bad", rw.path);
+
+    if (!account) { card("card-login", "확인 중…"); card("card-link", "확인 중…"); }
+    else {
+      if (account.login === "in") card("card-login", account.who || "로그인됨", "ok");
+      else if (account.login === "out") card("card-login", "로그인 필요", "bad");
+      else card("card-login", "확인 못 함", "warn");
+      if (account.link === "linked") card("card-link", account.project || "연결됨", "ok");
+      else if (account.link === "none") card("card-link", "연결 안 됨", "warn");
+      else card("card-link", "확인 못 함", "warn");
+    }
+    var reason = info.folder.reason;
+    if (!reason) card("card-folder", leaf(info.folder.path), "ok", info.folder.path);
+    else card("card-folder", reason === "missing" ? "아직 안 골랐어요" : "쓸 수 없는 폴더", "warn", info.folder.path);
+    all("[data-folder-warn]").forEach(function (el) { el.textContent = REASONS[reason] || ""; show(el, !!REASONS[reason]); });
+
+    show($("home-pick"), folderOk());
+    var step = nextStep();
+    var next = $("next");
+    next.textContent = step.label;
+    next.disabled = !step.go || !!step.wait;
+    next.onclick = step.go || null;
+    $("next-note").textContent = step.note || "";
+    show($("next-note"), !!step.note);
+    renderWorkspaces(!!(account && account.link === "none" && manyWorkspaces()));
+
+    $("install-state").textContent = "Railway CLI: " + (installed() ? "v" + rw.version + "\n위치: " + rw.path : "설치 안 됨") +
+      "\nNode.js: " + (info.node || "없음");
+    $("install-go").textContent = installed() ? "업데이트 확인" : "설치하기";
+
+    var none = folderOk() && !!account && account.link === "none";
+    var lines = folderOk() ? "올라갈 폴더: " + info.folder.path : "앱 폴더가 아직 정해지지 않았어요.";
+    if (linked()) lines += "\n프로젝트: " + (account.project || "(이름 확인 못 함)");
+    else if (none) lines += "\n연결된 프로젝트가 없어요.";
+    else if (folderOk()) lines += account ? "\n연결 상태를 확인 못 함 — 배포를 잠시 막았어요." : "\n확인 중…";
+    $("deploy-info").textContent = lines;
+    show($("deploy-go"), !!linked());
+    show($("redeploy"), !!linked());
+    show($("deploy-new"), none);
+    show($("link-console"), none);
+    all("[data-need-link]").forEach(function (el) {
+      el.textContent = linked() ? "" : "연결된 프로젝트를 확인한 뒤에 볼 수 있어요. 홈에서 지금 할 일을 먼저 해 주세요.";
+      show(el, !!account && !linked());
+    });
+
+    ["deploy-go", "redeploy", "domain-create", "install-go", "login-go", "uninstall-go", "uninstall-yes"].forEach(function (id) { $(id).disabled = busy; });
+    $("deploy-new").disabled = busy || (manyWorkspaces() && !chosenWorkspace);
+    all("[data-run]").forEach(function (b) { b.disabled = busy || !linked(); });
+    $("domain-create").disabled = busy || !linked();
+    all("[data-do=pick]").forEach(function (b) { b.disabled = busy; });
+    drawDomains();
+  }
+
+  function drawDomains() {
+    var box = $("domains");
+    box.textContent = "";
+    if (!domains.length) { box.textContent = "아직 보여 줄 주소가 없어요."; return; }
+    domains.forEach(function (url) {
+      var row = document.createElement("div");
+      row.className = "dom";
+      var text = document.createElement("span");
+      text.textContent = url;
+      var open = document.createElement("button");
+      open.className = "btn sm"; open.textContent = "열기";
+      open.onclick = function () { api("/api/open", { kind: "url", url: url }); };
+      row.appendChild(text); row.appendChild(open);
+      box.appendChild(row);
+    });
+  }
+
+  function setView(name) { view = name; render(); window.scrollTo(0, 0); }
+
+  /* a screen that only reads something fetches it once, as soon as it can */
+  function enter() {
+    if (entered || busy || !linked()) return;
+    if (view === "logs") { entered = true; start("logs", {}, "logs"); }
+    else if (view === "domain") { entered = true; start("domain-list", {}, "domain"); }
+  }
+
+  /* ---- running a task ---- */
+  function result(tone, text) {
+    $("result").className = "note " + tone;
+    $("result").textContent = text || "";
+    show($("result"), !!text);
+  }
+
+  function begin(act, where) {
+    busy = true;
+    run = { act: act, view: where, off: 0, text: "" };
+    $("work-title").textContent = TITLES[act] || "진행 중인 작업";
+    $("log").textContent = "";
+    show($("log"), true);
+    show($("login-url"), false);
+    result("", "");
+    setView(where);
+  }
+
+  async function start(act, extra, where) {
+    if (busy) return;
+    notice("");
+    begin(act, where || view);
+    var answer = await api("/api/run", Object.assign({ act: act }, extra));
+    if (answer.err) {
+      busy = false;
+      result("bad", ERRORS[answer.err] || "문제가 생겼어요. 창을 닫고 다시 실행해 주세요.");
+      render();
+      if (answer.err === "link" || answer.err === "folder") await refresh();
+      return;
+    }
+    await follow();
+  }
+
+  async function follow() {
+    var mine = run;
+    for (;;) {
+      var chunk = await api("/api/log?from=" + mine.off);
+      mine.off = chunk.off;
+      if (chunk.text) {
+        mine.text = (mine.text + chunk.text).slice(-200000);
+        var log = $("log");
+        log.textContent = mine.text;
+        log.scrollTop = log.scrollHeight;
+      }
+      var address = /https:\/\/[^\s"'<>]+/.exec(mine.text);
+      if (mine.act === "login" && address) {
+        show($("login-url"), true);
+        $("login-url").onclick = (function (url) { return function () { api("/api/open", { kind: "url", url: url }); }; })(address[0]);
+      }
+      if (!chunk.running && chunk.rc !== null) { busy = false; show($("login-url"), false); await finished(mine, chunk.rc); return; }
+      await sleep(500);
+    }
+  }
+
+  function parseDomains(text) {
+    var from = text.indexOf("{"), to = text.lastIndexOf("}");
+    if (from < 0 || to < from) return null;
+    var data;
+    try { data = JSON.parse(text.slice(from, to + 1)); } catch (error) { return null; }
+    var found = [];
+    var add = function (value) {
+      var name = typeof value === "string" ? value : value && value.domain;
+      if (typeof name !== "string" || !name) return;
+      found.push(/^https?:\/\//.test(name) ? name : "https://" + name);
+    };
+    if (data.domain) add(data.domain);
+    (data.domains || []).forEach(add);
+    return found;
+  }
+
+  function updateLabel(rc, text) {
+    if (rc === 0) return text.indexOf("이미 최신") >= 0 ? ["ok", "이미 최신"] : ["ok", "업데이트됨"];
+    if (rc === 2) return ["warn", "최신인지 확인 못 함"];
+    if (rc === 3) return ["warn", "이 설치 방식은 키트가 업데이트하지 않아요."];
+    if (rc === 4) return ["bad", "설치된 Railway가 실행되지 않아요. 제거한 뒤 다시 설치해 주세요."];
+    return ["bad", "실패 — 지금 버전 그대로예요. Railway를 쓰는 창을 모두 닫고 다시 해 보세요."];
+  }
+
+  async function finished(done, rc) {
+    render();
+    var act = done.act;
+    if (act === "install" || act === "uninstall" || act === "update") {
+      var missingBefore = !installed();
+      await loadInfo();
+      if (act === "update") { var label = updateLabel(rc, done.text); result(label[0], label[1]); }
+      else if (act === "uninstall") {
+        if (info.rw.found) result("bad", "아직 남아 있어요: " + info.rw.path + " — 아래 기록을 확인해 주세요.");
+        else result("ok", "제거했어요. 이 창은 닫아도 됩니다.");
+      } else if (!installed()) result("bad", "설치하지 못했습니다. 아래 기록을 확인하고 인터넷 연결을 살펴 주세요.");
+      else {
+        result("ok", "설치돼 있어요 (v" + info.rw.version + ")." + (done.text.indexOf("업데이트하지 못했습니다") >= 0 ? " 업데이트는 실패했어요." : ""));
+      }
+      await loadAccount();
+      if (act === "install" && missingBefore && installed() && account && account.login === "out") {
+        await start("login", {}, done.view);
+      }
+      return;
+    }
+    if (act === "login") {
+      await loadAccount();
+      if (account.login === "in") result("ok", "로그인했어요. 홈에서 다음 할 일을 눌러 주세요.");
+      else result("bad", "로그인이 끝나지 않았어요. 다시 눌러 주세요.");
+    } else if (act === "deploy" || act === "deploy-new" || act === "redeploy") {
+      if (rc === 0) result("ok", "올렸어요. 다른 사람에게 보여 주려면 '공개 주소'에서 주소를 만드세요.");
+      else result("bad", "배포에 실패했어요. 아래 기록을 확인해 주세요.");
+      await loadAccount();
+    } else if (act === "domain-list" || act === "domain-create") {
+      var found = rc === 0 ? parseDomains(done.text) : null;
+      if (!found) result("bad", "주소를 가져오지 못했어요. 아래 기록을 확인해 주세요.");
+      else {
+        if (act === "domain-list") domains = found;
+        else found.forEach(function (url) { if (domains.indexOf(url) < 0) domains.push(url); });
+        if (act === "domain-create") { result("ok", "주소를 만들었어요. 위 목록에서 열어 보세요."); show($("log"), false); }
+        else run = null;   // the list above says it all
+      }
+      render();
+    } else if (act === "logs" || act === "build-logs") {
+      if (rc !== 0) result("bad", "로그를 가져오지 못했어요. 아래 내용을 확인해 주세요.");
+      render();
+    } else {
+      result("", "작업이 끝났어요.");
+      await refresh();
+    }
+    render();
+  }
+
+  /* ---- actions ---- */
+  function deploy() { start("deploy", { confirm: true }, "deploy"); }
+  function deployNew() {
+    var extra = { confirm: true };
+    if (manyWorkspaces()) extra.workspace = chosenWorkspace;
+    start("deploy-new", extra, "deploy");
+  }
+
+  async function pick() {
+    notice("폴더 고르는 창이 열렸어요. 안 보이면 작업 표시줄을 확인해 주세요.");
+    var answer = await api("/api/pick-folder", {});
+    if (answer.err) { notice("폴더를 정하지 못했어요. 다시 눌러 주세요."); return; }
+    notice(REASONS[answer.reason] || "");
+    if (!answer.reason) { domains = []; chosenWorkspace = ""; await loadInfo(); await loadAccount(); }
+  }
+
+  function consoleItem(item) { api("/api/console", { item: item }); }
+
+  all("nav button").forEach(function (b) { b.onclick = function () { entered = false; setView(b.dataset.view); enter(); }; });
+  all("[data-do=refresh]").forEach(function (b) { b.onclick = refresh; });
+  all("[data-do=pick]").forEach(function (b) { b.onclick = pick; });
+  all("[data-run]").forEach(function (b) { b.onclick = function () { start(b.dataset.run, {}, view); }; });
+  all("[data-workspace]").forEach(function (s) { s.onchange = function () { chosenWorkspace = s.value; render(); }; });
+  $("deploy-go").onclick = deploy;
+  $("deploy-new").onclick = deployNew;
+  $("redeploy").onclick = function () { start("redeploy", { confirm: true }, "deploy"); };
+  $("link-console").onclick = function () { consoleItem("link"); };
+  $("domain-create").onclick = function () { start("domain-create", { confirm: true }, "domain"); };
+  $("install-go").onclick = function () { start(installed() ? "update" : "install", {}, "install"); };
+  $("login-go").onclick = function () { start("login", {}, "login"); };
+  $("stop").onclick = function () { api("/api/stop", {}); };
+  $("uninstall-go").onclick = function () { show($("uninstall-confirm"), true); };
+  $("uninstall-no").onclick = function () { show($("uninstall-confirm"), false); };
+  $("uninstall-yes").onclick = function () { show($("uninstall-confirm"), false); start("uninstall", { confirm: true }, "uninstall"); };
+  $("open-guide").onclick = function () { api("/api/open", { kind: "guide" }); };
+  $("open-folder").onclick = function () { api("/api/open", { kind: "folder" }); };
+  $("open-site").onclick = function () { api("/api/open", { kind: "url", url: "https://railway.com/dashboard" }); };
+  GROUPS.forEach(function (name, index) {
+    var button = document.createElement("button");
+    var number = document.createElement("b");
+    number.textContent = String(index + 1);
+    button.dataset.item = String(index + 1);
+    button.appendChild(number);
+    button.appendChild(document.createTextNode(name));
+    button.onclick = function () { consoleItem(button.dataset.item); };
+    $("tiles").appendChild(button);
+  });
+
+  setInterval(function () { api("/api/ping").then(function () {}, function () {}); }, 10000);
+  window.addEventListener("pagehide", function () { navigator.sendBeacon("/api/bye?k=" + TOKEN); });
+
+  /* only the person's own four steps are left to them: the rest starts by itself */
+  (async function boot() {
+    view = START[screen] || "home";
+    render();
+    api("/api/ping").then(function () {}, function () {});
+    await loadInfo();
+    if (info.running) {
+      begin(null, view);
+      await follow();
+    } else if ((screen === "home" || screen === "install") && !installed()) {
+      await start("install", {}, "install");
+    } else if (screen === "install") {
+      await start("update", {}, "install");
+    } else {
+      await loadAccount();
+    }
+  })().catch(function () {});
+})();
+</script>
+</body>
+</html>

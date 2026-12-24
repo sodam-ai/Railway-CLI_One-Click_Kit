@@ -1,6 +1,15 @@
 @echo off
 chcp 949 >nul 2>&1
-setlocal EnableDelayedExpansion
+
+REM Window first. --classic / --gui / --menu, or any failure, keeps the console below.
+if /i "%~1"=="--classic" goto :CONSOLE
+if /i "%~1"=="--gui" goto :CONSOLE
+if /i "%~1"=="--menu" goto :CONSOLE
+if not exist "%~dp0lib\dashboard\launch.ps1" goto :CONSOLE
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dashboard\launch.ps1" -Screen uninstall
+if not errorlevel 1 exit /b 0
+:CONSOLE
+setlocal DisableDelayedExpansion
 title Railway CLI - 제거 (Uninstaller)
 
 REM ============================================================
@@ -14,7 +23,13 @@ REM DYNAMIC PATH SETUP
 REM ============================================================
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
-cd /d "%SCRIPT_DIR%"
+REM 폴더 이름의 ! ^ & 가 깨지지 않도록, 경로를 읽은 뒤에 지연 확장을 켜고 이후에는 !SCRIPT_DIR! 로만 씁니다.
+setlocal EnableDelayedExpansion
+cd /d "!SCRIPT_DIR!"
+
+REM --gui = 대시보드 창에서 실행: 묻지 않고, 멈추지 않는다.
+set "GUI=0"
+if /i "%~1"=="--gui" set "GUI=1"
 
 set "PATH=%LOCALAPPDATA%\Programs\Railway;%PATH%"
 set "PATH=%APPDATA%\npm;%PATH%"
@@ -23,7 +38,7 @@ set "LOG_FILE=%TEMP%\railway_uninstall.log"
 echo Railway CLI uninstall log > "%LOG_FILE%"
 echo Started: %DATE% %TIME% >> "%LOG_FILE%"
 
-cls
+if "%GUI%"=="0" cls
 echo.
 echo +==========================================================+
 echo ^|                                                          ^|
@@ -50,7 +65,7 @@ echo  기록 파일 (Log file):
 echo    %LOG_FILE%
 echo.
 echo  Scanning now... (press any key to skip the wait)
-timeout /t 2 >nul 2>&1
+if "%GUI%"=="0" timeout /t 2 >nul 2>&1
 
 REM ============================================================
 REM SCAN ALL railway.exe LOCATIONS
@@ -106,13 +121,16 @@ if "%FOUND_ANY%"=="0" goto :NOTHING_FOUND
 REM ============================================================
 REM MASTER CONFIRMATION
 REM ============================================================
-echo  정말 Railway CLI를 지울까요? (Are you SURE?)
-echo    계속하려면 DELETE(대문자) 를 입력하고 Enter.
-echo    Type DELETE to continue.  다른 걸 입력하면 취소됩니다.
+if "%GUI%"=="1" goto :CONFIRMED
+echo  정말 Railway CLI를 지울까요? 로그인과 프로젝트 연결 정보도 지워집니다.
+echo  Remove Railway CLI, including login and project links?
 echo.
-set "MASTER_CONFIRM="
-set /p "MASTER_CONFIRM=확인 Confirm: "
-if /i not "!MASTER_CONFIRM!"=="DELETE" goto :USER_CANCEL
+echo    1 = 지우기 (Remove)     2 = 취소 (Cancel)
+choice /c 12 /n
+if not errorlevel 1 goto :USER_CANCEL
+if errorlevel 2 goto :USER_CANCEL
+
+:CONFIRMED
 
 echo.
 echo  Starting removal. This may take a minute...
@@ -230,24 +248,16 @@ REM PHASE 5 - CLEAN PATH (user + system)
 REM ============================================================
 echo.
 echo ----- Phase 5 of 6: 사용자 PATH 정리 (Clean user PATH) ------
-where powershell >nul 2>&1
-if %ERRORLEVEL% NEQ 0 goto :PHASE5_NOPS
-
-call :WRITE_PATHREMOVE_PS1
-if not exist "%TEMP%\railway_pathremove.ps1" goto :PHASE5_NOPSFILE
-
-echo  사용자 PATH에서 Railway 정리 중 (Cleaning user PATH)...
-powershell -NoProfile -ExecutionPolicy Bypass -File "%TEMP%\railway_pathremove.ps1" -RemovePath "%LOCALAPPDATA%\Programs\Railway" -Scope User
-del "%TEMP%\railway_pathremove.ps1" >nul 2>&1
+set "BIN_PATH_DIR=%LOCALAPPDATA%\Programs\Railway"
+if not exist "!SCRIPT_DIR!\lib\rw-cli.ps1" goto :PHASE5_MANUAL
+powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" path-remove "!BIN_PATH_DIR!"
+if %ERRORLEVEL% NEQ 0 goto :PHASE5_MANUAL
 set "R_PATH=DONE"
 goto :PHASE5_NEXT
 
-:PHASE5_NOPS
-echo  [SKIP] PowerShell not available - cannot clean PATH automatically.
-goto :PHASE5_NEXT
-
-:PHASE5_NOPSFILE
-echo  [SKIP] Could not write the PATH cleaner to TEMP.
+:PHASE5_MANUAL
+echo  [SKIP] PATH는 바꾸지 않았습니다. 필요하면 아래 항목을 직접 지워 주세요.
+echo           !BIN_PATH_DIR!
 
 :PHASE5_NEXT
 
@@ -264,6 +274,7 @@ call :REMOVE_FOLDER "%USERPROFILE%\.railway"
 call :REMOVE_FOLDER "%APPDATA%\railway"
 call :REMOVE_FOLDER "%LOCALAPPDATA%\railway"
 if "%CFG_ANY%"=="1" set "R_CFG=DONE"
+if exist "!SCRIPT_DIR!\lib\rw-cli.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" forget-folder
 
 echo.
 echo ============================================================
@@ -272,6 +283,7 @@ echo ============================================================
 echo.
 where railway >nul 2>&1
 if %ERRORLEVEL% NEQ 0 goto :FINAL_CLEAN
+set "UN_WARN=1"
 echo  [WARN] 'railway' command is STILL on PATH:
 for /f "delims=" %%p in ('where railway 2^>nul') do echo    %%p
 echo         Try closing this window and opening a NEW Command Prompt.
@@ -301,16 +313,18 @@ echo    - 열려 있던 명령창은 닫았다 다시 여세요 (PATH 반영).
 echo      Restart open windows for PATH changes to take effect.
 echo    - 내 코드 파일과 Railway 서버의 내 앱은 지우지 않습니다.
 echo      Your code files and your apps on Railway are NOT removed.
-echo    - 프로젝트 폴더 안 숨김 '.railway' 연결정보도 그대로 둡니다.
-echo      Hidden '.railway' link folders are NOT removed here.
+echo    - 로그인과 프로젝트 연결 정보는 지워졌습니다. 다시 쓰려면 새로 로그인하세요.
+echo      Login and project links were removed.
 echo.
 echo  기록 파일 (Log file): %LOG_FILE%
 echo.
-echo  이제 이 창을 닫아도 됩니다. 아무 키나 누르면 종료.
-echo  This window can be closed now. Press any key to exit.
+echo  이제 이 창을 닫아도 됩니다. 문제가 없으면 15초 뒤 저절로 닫힙니다.
+echo  This window can be closed now.
 echo.
 echo Finished: %DATE% %TIME% >> "%LOG_FILE%"
-pause
+if "%GUI%"=="1" exit /b 0
+if "!UN_WARN!"=="1" pause
+if not "!UN_WARN!"=="1" timeout /t 15
 exit /b 0
 
 :USER_CANCEL
@@ -318,7 +332,7 @@ echo.
 echo  취소되었습니다. 아무것도 지우지 않았어요 (Cancelled. Nothing removed).
 echo.
 echo User cancelled at master confirm. >> "%LOG_FILE%"
-pause
+timeout /t 5
 exit /b 0
 
 :NOTHING_FOUND
@@ -328,7 +342,8 @@ echo         Already uninstalled, or never installed on this account.
 echo.
 echo  5초 뒤 창이 닫힙니다 (closes in 5 seconds; press any key now).
 echo Nothing found to remove. Exiting cleanly. >> "%LOG_FILE%"
-timeout /t 5 >nul 2>&1
+if "%GUI%"=="1" if exist "!SCRIPT_DIR!\lib\rw-cli.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" forget-folder
+if "%GUI%"=="0" timeout /t 5 >nul 2>&1
 exit /b 0
 
 REM ============================================================
@@ -348,41 +363,4 @@ goto :REMOVE_FOLDER_END
 echo  [SKIP] Folder does not exist: %FOLDER%
 
 :REMOVE_FOLDER_END
-exit /b 0
-
-REM ============================================================
-REM Helper subroutine: write the PowerShell PATH cleaner
-REM ============================================================
-:WRITE_PATHREMOVE_PS1
-set "B64FILE=%TEMP%\railway_pathremove.b64"
-set "PS1FILE=%TEMP%\railway_pathremove.ps1"
-if exist "%B64FILE%" del "%B64FILE%" >nul 2>&1
-if exist "%PS1FILE%" del "%PS1FILE%" >nul 2>&1
-
->"%B64FILE%" echo cGFyYW0oW3N0cmluZ10kUmVtb3ZlUGF0aCwgW3N0cmluZ10kU2NvcGUgPSAnVXNl
->>"%B64FILE%" echo cicpCiRFcnJvckFjdGlvblByZWZlcmVuY2UgPSAnU3RvcCcKdHJ5IHsgW0NvbnNv
->>"%B64FILE%" echo bGVdOjpPdXRwdXRFbmNvZGluZyA9IFtTeXN0ZW0uVGV4dC5FbmNvZGluZ106OlVU
->>"%B64FILE%" echo RjggfSBjYXRjaCB7fQppZiAoW3N0cmluZ106OklzTnVsbE9yRW1wdHkoJFJlbW92
->>"%B64FILE%" echo ZVBhdGgpKSB7CiAgICBXcml0ZS1Ib3N0ICcgIFtFUlJPUl0gUmVtb3ZlUGF0aCBh
->>"%B64FILE%" echo cmd1bWVudCBpcyBlbXB0eS4nCiAgICBleGl0IDEKfQokcCA9IFtFbnZpcm9ubWVu
->>"%B64FILE%" echo dF06OkdldEVudmlyb25tZW50VmFyaWFibGUoJ1BhdGgnLCAkU2NvcGUpCmlmICgk
->>"%B64FILE%" echo bnVsbCAtZXEgJHAgLW9yICRwLkxlbmd0aCAtZXEgMCkgewogICAgV3JpdGUtSG9z
->>"%B64FILE%" echo dCAoJyAgW1NLSVBdICcgKyAkU2NvcGUgKyAnIFBBVEggaXMgZW1wdHkuJykKICAg
->>"%B64FILE%" echo IGV4aXQgMAp9CiR0YXJnZXQgPSAkUmVtb3ZlUGF0aC5UcmltRW5kKCdcJykuVG9M
->>"%B64FILE%" echo b3dlcigpCiRrZXB0ID0gQCgpCiRyZW1vdmVkQ291bnQgPSAwCmZvcmVhY2ggKCRw
->>"%B64FILE%" echo YXJ0IGluICRwLlNwbGl0KCc7JykpIHsKICAgIGlmICgkcGFydC5MZW5ndGggLWVx
->>"%B64FILE%" echo IDApIHsgY29udGludWUgfQogICAgaWYgKCRwYXJ0LlRyaW1FbmQoJ1wnKS5Ub0xv
->>"%B64FILE%" echo d2VyKCkgLWVxICR0YXJnZXQpIHsKICAgICAgICAkcmVtb3ZlZENvdW50ID0gJHJl
->>"%B64FILE%" echo bW92ZWRDb3VudCArIDEKICAgIH0gZWxzZSB7CiAgICAgICAgJGtlcHQgPSAka2Vw
->>"%B64FILE%" echo dCArICRwYXJ0CiAgICB9Cn0KaWYgKCRyZW1vdmVkQ291bnQgLWVxIDApIHsKICAg
->>"%B64FILE%" echo IFdyaXRlLUhvc3QgKCcgIFtTS0lQXSAnICsgJFJlbW92ZVBhdGggKyAnIHdhcyBu
->>"%B64FILE%" echo b3QgaW4gJyArICRTY29wZSArICcgUEFUSC4nKQogICAgZXhpdCAwCn0KJG5ld1Ag
->>"%B64FILE%" echo PSBbc3RyaW5nXTo6Sm9pbignOycsICRrZXB0KQpbRW52aXJvbm1lbnRdOjpTZXRF
->>"%B64FILE%" echo bnZpcm9ubWVudFZhcmlhYmxlKCdQYXRoJywgJG5ld1AsICRTY29wZSkKV3JpdGUt
->>"%B64FILE%" echo SG9zdCAoJyAgW09LXSBSZW1vdmVkIGZyb20gJyArICRTY29wZSArICcgUEFUSCAo
->>"%B64FILE%" echo JyArICRyZW1vdmVkQ291bnQgKyAnIGVudHJ5L2VudHJpZXMpOiAnICsgJFJlbW92
->>"%B64FILE%" echo ZVBhdGgpCmV4aXQgMAo=
-
-certutil -decode "%B64FILE%" "%PS1FILE%" >nul 2>&1
-del "%B64FILE%" >nul 2>&1
 exit /b 0

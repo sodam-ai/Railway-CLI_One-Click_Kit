@@ -1,6 +1,15 @@
 @echo off
 chcp 949 >nul 2>&1
-setlocal EnableDelayedExpansion
+
+REM Window first. --classic / --gui / --menu, or any failure, keeps the console below.
+if /i "%~1"=="--classic" goto :CONSOLE
+if /i "%~1"=="--gui" goto :CONSOLE
+if /i "%~1"=="--menu" goto :CONSOLE
+if not exist "%~dp0lib\dashboard\launch.ps1" goto :CONSOLE
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dashboard\launch.ps1" -Screen features
+if not errorlevel 1 exit /b 0
+:CONSOLE
+setlocal DisableDelayedExpansion
 title Railway CLI - 런처 (Launcher)
 
 REM ============================================================
@@ -8,7 +17,15 @@ REM DYNAMIC PATH SETUP
 REM ============================================================
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
-cd /d "%SCRIPT_DIR%"
+REM 폴더 이름의 ! ^ & 가 깨지지 않도록, 경로를 읽은 뒤에 지연 확장을 켜고 이후에는 !SCRIPT_DIR! 로만 씁니다.
+setlocal EnableDelayedExpansion
+cd /d "!SCRIPT_DIR!"
+
+REM 앱 폴더에서 명령을 돌리므로, 그 폴더에 있는 같은 이름의 파일이 대신 실행되지 않게 한다.
+set "NoDefaultCurrentDirectoryInExePath=1"
+REM --menu <번호|init|link> = 그 항목을 바로 실행한 뒤 메뉴에 머문다.
+set "MENU_ARG="
+if /i "%~1"=="--menu" set "MENU_ARG=%~2"
 
 REM Inject likely Railway install folders into this session's PATH
 set "PATH=%LOCALAPPDATA%\Programs\Railway;%PATH%"
@@ -45,6 +62,12 @@ echo !RW_PATH! | findstr /i /c:"\\npm\\" >nul && set "RW_METHOD=npm"
 echo !RW_PATH! | findstr /i /c:"\\Programs\\Railway" >nul && set "RW_METHOD=binary"
 echo !RW_PATH! | findstr /i /c:"\\scoop\\" >nul && set "RW_METHOD=scoop"
 
+if not defined MENU_ARG goto :MAIN_MENU
+set "CHOICE=!MENU_ARG!"
+if /i "!CHOICE!"=="init" set "CHOICE=7"
+if /i "!CHOICE!"=="link" set "CHOICE=8"
+goto :DISPATCH
+
 :MAIN_MENU
 cls
 echo.
@@ -76,7 +99,7 @@ echo     12. 브라우저에서 열기          Open in browser
 echo   [ 배포  DEPLOY ]
 echo     13. 배포 - 인터넷에 올려 실행   Deploy (up)
 echo     14. 다시 배포                   Redeploy
-echo     15. 서비스 내리기  *주의*       Take down (asks YES)
+echo     15. 서비스 내리기  *주의*       Take down (asks 1/2)
 echo     16. 서비스 선택                Select service
 echo     17. DB/플러그인 추가           Add database/plugin
 echo   [ 로그 / 접속  LOGS + SHELL ]
@@ -103,6 +126,7 @@ set /p "CHOICE=번호를 누르고 Enter (Pick a number): "
 
 set "CHOICE=!CHOICE: =!"
 if "!CHOICE!"=="" goto :MAIN_MENU
+:DISPATCH
 if /i "!CHOICE!"=="0"    goto :EXIT_OK
 if /i "!CHOICE!"=="q"    goto :EXIT_OK
 if /i "!CHOICE!"=="quit" goto :EXIT_OK
@@ -114,34 +138,71 @@ if "!CHOICE!"=="3"  goto :A_LOGOUT
 if "!CHOICE!"=="4"  goto :A_WHOAMI
 if "!CHOICE!"=="5"  goto :V_SHOW
 if "!CHOICE!"=="6"  goto :V_UPDATE
-if "!CHOICE!"=="7"  goto :P_INIT
-if "!CHOICE!"=="8"  goto :P_LINK
-if "!CHOICE!"=="9"  goto :P_UNLINK
+if "!CHOICE!"=="7"  set "ACT=P_INIT" & goto :APP_SCOPE
+if "!CHOICE!"=="8"  set "ACT=P_LINK" & goto :APP_SCOPE
+if "!CHOICE!"=="9"  set "ACT=P_UNLINK" & goto :APP_SCOPE
 if "!CHOICE!"=="10" goto :P_LIST
-if "!CHOICE!"=="11" goto :P_STATUS
-if "!CHOICE!"=="12" goto :P_OPEN
-if "!CHOICE!"=="13" goto :D_UP
-if "!CHOICE!"=="14" goto :D_REDEPLOY
-if "!CHOICE!"=="15" goto :D_DOWN
-if "!CHOICE!"=="16" goto :D_SERVICE
-if "!CHOICE!"=="17" goto :D_ADD
-if "!CHOICE!"=="18" goto :L_LOGS
-if "!CHOICE!"=="19" goto :L_BUILD
-if "!CHOICE!"=="20" goto :L_SHELL
-if "!CHOICE!"=="21" goto :L_RUN
-if "!CHOICE!"=="22" goto :L_SSH
-if "!CHOICE!"=="23" goto :L_CONNECT
-if "!CHOICE!"=="24" goto :C_VARS
-if "!CHOICE!"=="25" goto :C_ENV
-if "!CHOICE!"=="26" goto :C_DOMAIN
-if "!CHOICE!"=="27" goto :C_VOLUME
+if "!CHOICE!"=="11" set "ACT=P_STATUS" & goto :APP_SCOPE
+if "!CHOICE!"=="12" set "ACT=P_OPEN" & goto :APP_SCOPE
+if "!CHOICE!"=="13" set "ACT=D_UP" & goto :APP_SCOPE
+if "!CHOICE!"=="14" set "ACT=D_REDEPLOY" & goto :APP_SCOPE
+if "!CHOICE!"=="15" set "ACT=D_DOWN" & goto :APP_SCOPE
+if "!CHOICE!"=="16" set "ACT=D_SERVICE" & goto :APP_SCOPE
+if "!CHOICE!"=="17" set "ACT=D_ADD" & goto :APP_SCOPE
+if "!CHOICE!"=="18" set "ACT=L_LOGS" & goto :APP_SCOPE
+if "!CHOICE!"=="19" set "ACT=L_BUILD" & goto :APP_SCOPE
+if "!CHOICE!"=="20" set "ACT=L_SHELL" & goto :APP_SCOPE
+if "!CHOICE!"=="21" set "ACT=L_RUN" & goto :APP_SCOPE
+if "!CHOICE!"=="22" set "ACT=L_SSH" & goto :APP_SCOPE
+if "!CHOICE!"=="23" set "ACT=L_CONNECT" & goto :APP_SCOPE
+if "!CHOICE!"=="24" set "ACT=C_VARS" & goto :APP_SCOPE
+if "!CHOICE!"=="25" set "ACT=C_ENV" & goto :APP_SCOPE
+if "!CHOICE!"=="26" set "ACT=C_DOMAIN" & goto :APP_SCOPE
+if "!CHOICE!"=="27" set "ACT=C_VOLUME" & goto :APP_SCOPE
 if "!CHOICE!"=="28" goto :H_DOCS
 if "!CHOICE!"=="29" goto :H_HELP
-if "!CHOICE!"=="30" goto :H_CUSTOM
+if "!CHOICE!"=="30" set "ACT=H_CUSTOM" & goto :APP_SCOPE
 echo.
 echo  [안내] '!CHOICE!' 는 메뉴에 없는 번호예요. 메뉴로 돌아갑니다 (not a valid choice).
 timeout /t 2 >nul 2>&1
 goto :MAIN_MENU
+
+REM ====== APP FOLDER SCOPE ======
+REM 프로젝트 관련 항목은 앱 폴더에서 실행한다.
+REM 지연 확장을 끄고 읽어야 ! 가 든 경로가 깨지지 않는다.
+:APP_SCOPE
+setlocal DisableDelayedExpansion
+set "APP_DIR="
+for /f "usebackq delims=" %%f in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" folder 2^>nul`) do set "APP_DIR=%%f"
+if defined APP_DIR goto :APP_GO
+echo.
+echo  앱 폴더를 골라 주세요. 폴더 고르는 창이 뜹니다 (Pick your app folder).
+for /f "usebackq delims=" %%f in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\lib\rw-cli.ps1" folder -Pick 2^>nul`) do set "APP_DIR=%%f"
+if defined APP_DIR goto :APP_GO
+endlocal
+echo.
+echo  [안내] 앱 폴더가 정해지지 않아 실행하지 않았습니다.
+echo         키트·사용자·윈도우·프로그램 폴더와 드라이브 맨 위는 고를 수 없어요.
+echo         바탕 화면·문서·다운로드 폴더는 통째로는 안 되고, 그 안의 앱 폴더를 골라 주세요.
+echo         키트를 앱 폴더 밖에 두고 다시 해 주세요.
+goto :PAUSE_RETURN
+
+:APP_UNREADABLE
+endlocal
+echo.
+echo  [안내] 앱 폴더로 이동할 수 없어 실행하지 않았습니다.
+echo         폴더 이름에 검은 창이 읽지 못하는 글자가 있을 수 있어요.
+echo         대시보드 창에서 하거나, 폴더 이름을 한글·영어·숫자로 바꿔 주세요.
+goto :PAUSE_RETURN
+
+:APP_GO
+if "%APP_DIR%"=="*unreadable" goto :APP_UNREADABLE
+cd /d "%APP_DIR%" 2>nul || goto :APP_UNREADABLE
+setlocal EnableDelayedExpansion
+set "IN_APP=1"
+echo.
+echo  앱 폴더 (App folder): !CD!
+goto :!ACT!
 
 REM ====== ACCOUNT ======
 :A_LOGIN
@@ -188,26 +249,9 @@ goto :PAUSE_RETURN
 :V_UPDATE
 echo.
 echo +-- Update Railway CLI to latest version ------------------+
-echo  Railway 도구를 최신 버전으로 올립니다.
-echo  Trying 'railway upgrade' first...
-call railway upgrade
-if %ERRORLEVEL% EQU 0 goto :V_UPDATE_DONE
-echo.
-echo  'railway upgrade' did not work. Trying npm method...
-where npm >nul 2>&1
-if %ERRORLEVEL% NEQ 0 goto :V_UPDATE_NONPM
-call npm install -g @railway/cli
-if %ERRORLEVEL% EQU 0 goto :V_UPDATE_DONE
-echo.
-echo  [WARN] Update failed. You can re-run INSTALL.bat to reinstall.
-goto :V_UPDATE_REFRESH
-
-:V_UPDATE_NONPM
-echo  [WARN] npm not found. Please re-run INSTALL.bat to update.
-
-:V_UPDATE_DONE
-echo.
-echo  [OK] Update finished.
+echo  최신 버전인지 확인하고, 필요하면 업데이트합니다.
+powershell -NoProfile -ExecutionPolicy Bypass -File "!SCRIPT_DIR!\lib\rw-cli.ps1" update
+if %ERRORLEVEL% EQU 4 echo  INSTALL.bat 을 다시 실행해 설치를 고쳐 주세요.
 
 :V_UPDATE_REFRESH
 REM Refresh cached version and path for the menu
@@ -268,16 +312,15 @@ goto :PAUSE_RETURN
 REM ====== DEPLOY ======
 :D_UP
 echo.
-echo +-- 배포: 이 폴더를 인터넷에 공개 (Deploy / up) -----------+
-echo  이 폴더의 내용이 Railway 서버에 올라가 인터넷에 공개됩니다.
-echo  먼저 7=새 프로젝트 또는 8=연결 로 프로젝트에 연결돼 있어야 해요.
-echo  *주의* 진짜 공개합니다. This publishes your app to the internet.
-echo  계속하려면 YES(대문자) 입력, 아니면 그냥 Enter로 취소.
-echo  Type YES to confirm, anything else to cancel.
-set "UP_CONFIRM="
-set /p "UP_CONFIRM=확인 Confirm: "
-if /i not "!UP_CONFIRM!"=="YES" goto :D_UP_CANCEL
-call railway up
+echo +-- 배포: 앱 폴더를 인터넷에 공개 (Deploy / up) -----------+
+echo  위의 앱 폴더가 Railway 서버에 올라갑니다.
+echo  *주의* 인터넷에 공개될 수 있어요. This publishes your app.
+echo.
+echo    1 = 배포하기 (Deploy)     2 = 취소 (Cancel)
+choice /c 12 /n
+if not errorlevel 1 goto :D_UP_CANCEL
+if errorlevel 2 goto :D_UP_CANCEL
+call railway up . --path-as-root
 goto :PAUSE_RETURN
 
 :D_UP_CANCEL
@@ -287,30 +330,20 @@ goto :PAUSE_RETURN
 :D_REDEPLOY
 echo.
 echo +-- 다시 배포 (Redeploy the most recent deployment) -------+
-echo  최근에 올린 내용을 다시 인터넷에 공개(배포)합니다.
-echo  *주의* 진짜 공개합니다. This re-publishes to the internet.
-echo  계속하려면 YES(대문자) 입력, 아니면 그냥 Enter로 취소.
-echo  Type YES to confirm, anything else to cancel.
-set "RE_CONFIRM="
-set /p "RE_CONFIRM=확인 Confirm: "
-if /i not "!RE_CONFIRM!"=="YES" goto :D_REDEPLOY_CANCEL
-call railway redeploy
-goto :PAUSE_RETURN
-
-:D_REDEPLOY_CANCEL
-echo  취소되었습니다 (Cancelled).
+echo  최근에 올린 내용을 다시 배포합니다.
+call railway redeploy -y
 goto :PAUSE_RETURN
 
 :D_DOWN
 echo.
 echo +-- 서비스 내리기 (Take down the deployment) --------------+
 echo  *주의* 실행 중인 서비스를 멈춥니다. This STOPS your live service.
-echo  계속하려면 YES(대문자) 입력, 아니면 그냥 Enter로 취소.
-echo  Type YES to confirm, anything else to cancel.
-set "DOWN_CONFIRM="
-set /p "DOWN_CONFIRM=확인 Confirm: "
-if /i not "!DOWN_CONFIRM!"=="YES" goto :D_DOWN_CANCEL
-call railway down
+echo.
+echo    1 = 멈추기 (Stop)     2 = 취소 (Cancel)
+choice /c 12 /n
+if not errorlevel 1 goto :D_DOWN_CANCEL
+if errorlevel 2 goto :D_DOWN_CANCEL
+call railway down -y
 goto :PAUSE_RETURN
 
 :D_DOWN_CANCEL
@@ -399,8 +432,15 @@ goto :PAUSE_RETURN
 
 :C_DOMAIN
 echo.
-echo +-- Manage custom domain for the service ------------------+
-echo  도메인 = 내 서비스의 인터넷 주소예요. 직접 정한 주소를 관리합니다.
+echo +-- Public address of the service -------------------------+
+echo  도메인 = 내 서비스의 인터넷 주소예요. 지금 있는 주소를 먼저 보여줍니다.
+call railway domain list
+echo.
+echo  새 공개 주소를 만들까요? 만들면 누구나 접속할 수 있어요.
+echo    1 = 만들기 (Create)     2 = 그만 (No)
+choice /c 12 /n
+if not errorlevel 1 goto :PAUSE_RETURN
+if errorlevel 2 goto :PAUSE_RETURN
 call railway domain
 goto :PAUSE_RETURN
 
@@ -450,6 +490,7 @@ echo.
 echo ----------------------------------------------------------
 echo  아무 키나 누르면 메뉴로 돌아갑니다 (Press any key for menu)...
 pause >nul
+if defined IN_APP endlocal & endlocal
 goto :MAIN_MENU
 
 REM ====== NOT INSTALLED ======

@@ -1,5 +1,14 @@
 @echo off
 chcp 65001 >nul
+
+REM Window first. --classic / --gui / --menu, or any failure, keeps the console below.
+if /i "%~1"=="--classic" goto :CONSOLE
+if /i "%~1"=="--gui" goto :CONSOLE
+if /i "%~1"=="--menu" goto :CONSOLE
+if not exist "%~dp0lib\dashboard\launch.ps1" goto :CONSOLE
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lib\dashboard\launch.ps1" -Screen home
+if not errorlevel 1 exit /b 0
+:CONSOLE
 title Railway CLI Kit - Start Here (Korean)
 cd /d "%~dp0"
 

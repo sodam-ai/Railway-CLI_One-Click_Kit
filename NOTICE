@@ -10,8 +10,8 @@ Third-party tools this kit helps you install / use
 
 Railway CLI (@railway/cli)
   Copyright (c) 2023 Railway Corp.
-  The bundled LICENSE file is the MIT License.
-  (The npm package metadata declares "ISC"; the shipped LICENSE text is MIT.)
+  Not included in this repository. The LICENSE file of its repository is
+  the MIT License. (The npm package metadata declares "ISC".)
   https://github.com/railwayapp/cli
 
 Node.js
@@ -27,5 +27,6 @@ or sponsored by Railway Corp. or the OpenJS Foundation.
 
 "Railway" is a trademark of Railway Corp.
 
-This kit installs Railway's @railway/cli from the public npm registry.
+This kit installs Railway's @railway/cli from the public npm registry, or
+downloads it from Railway's GitHub releases when npm is not available.
 Your use of Railway is subject to Railway's terms and pricing.
