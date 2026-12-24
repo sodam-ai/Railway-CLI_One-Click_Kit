@@ -574,11 +574,12 @@ To also test the real folder picker (a window appears briefly), run `set RWKIT_G
 | This kit | Download a new ZIP and extract it to a new folder. The remembered app folder is kept in `%LOCALAPPDATA%` and stays |
 
 <details>
-<summary><b>2026-12-25 · Documentation rewritten</b></summary>
+<summary><b>2026-12-25 · v1.2.0 · Documentation rewritten, update check tightened</b></summary>
 
 - Korean and English READMEs rewritten with the same structure, with screen images and diagrams.
 - Added notes on secret files in uploads, costs and environment variables.
 - PDF copies removed. Only the Markdown files are maintained.
+- An update file without a SHA-256 value is no longer installed.
 
 </details>
 
