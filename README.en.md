@@ -1,6 +1,6 @@
 # Railway CLI One-Click Kit
 
-A beginner-friendly kit that lets you **install, use, and remove the Railway CLI** with a few clicks on Windows. You don't need to memorize any commands — a Korean guide panel tells you **the one number to press next**.
+A beginner-friendly kit that lets you **install, use, and remove the Railway CLI** with a few clicks on Windows. You don't need to memorize any commands — running a bat file opens a **dashboard window** (in Korean) that shows **one "what to do now" button**.
 
 > **What is Railway?** A service that runs your app / server / database on the internet and gives it a URL. (e.g. chatbot, backend, API server, Discord bot)
 >
@@ -12,11 +12,34 @@ A beginner-friendly kit that lets you **install, use, and remove the Railway CLI
 
 ## 1. Quick start (just remember this)
 
-1. **Double-click `시작하기.bat`** (means "Start Here") in the folder.
-2. Press the number it **highlights on a blue background** (arrow keys + Enter, or number keys).
-3. Usual order: **[1] Install → [2] Login → [5] Common tasks** for deploy/logs.
+1. **Double-click `시작하기.bat`** (means "Start Here"). → The **dashboard window** opens. (If the CLI is not installed, installing starts right away.)
+2. Just press the big **"지금 할 일"** (what to do now) button. The order is **install → log in → pick your app folder → deploy**.
+3. Logs and public addresses are in the menu at the top.
 
-That's it. The panel guides the rest. If you get stuck, press **[9] Health check**.
+That's it.
+
+---
+
+## 1-1. The dashboard window
+
+| File you run | First screen in the window |
+|---|---|
+| `시작하기.bat` | **Home (홈)** — four status cards (install, login, app folder, project link) and the next-step button |
+| `INSTALL.bat` | **Install / update (설치·업데이트)** — installs if missing, otherwise checks for an update right away |
+| `RUN.bat` | **Features (기능)** — buttons for all 30 functions (each opens the black console at that function) |
+| `UNINSTALL.bat` | **Remove (제거)** — one button, then one confirmation |
+
+- **Only four things are left to you:** approve the login in your browser · pick your app folder (first time) · press deploy · confirm removal.
+- **If the window cannot open, the black console opens instead.** The window uses Edge or Chrome.
+- **To use the black console:** type `cmd` in the kit folder's address bar, press Enter, then run `시작하기.bat --classic` (same for the other bat files).
+
+**Your app folder (important)**
+
+- Pick the folder that holds your app **once**; it is remembered. **Only the folder shown on screen** is uploaded.
+- **Keep the kit folder and your app folder apart.** The kit folder, a folder that contains the kit, a drive root, and your user folder are refused.
+- If you linked a project from a folder that contained the kit, **link it again** from the new app folder.
+- With no linked project you get **"새 프로젝트를 만들어 배포"** (create a new project and deploy), which creates a project on Railway.
+- **"공개 주소 만들기"** (make a public address) creates an address **anyone can open**.
 
 ---
 
@@ -50,8 +73,10 @@ That's it. The panel guides the rest. If you get stuck, press **[9] Health check
 | **`시작하기.bat`** | Korean guide panel. **Start here.** Detects your PC state and tells you the next step. |
 | `INSTALL.bat` | Installs the Railway CLI. (English screen, automatic, **no admin prompt**.) |
 | `RUN.bat` | Full **30-function** menu: login, projects, deploy, logs, etc. (English + Korean.) |
-| `UNINSTALL.bat` | Clean removal. (Your code files are kept; type `DELETE` to confirm.) |
-| `lib\start.ps1` | The Korean menu engine that `시작하기.bat` runs (internal; no need to open). |
+| `UNINSTALL.bat` | Clean removal. (Your code files are kept; asks once more.) |
+| `lib\dashboard\` | The dashboard window (internal; no need to open). |
+| `lib\start.ps1` · `lib\rw-common.ps1` · `lib\rw-cli.ps1` | The Korean console menu and shared functions (internal). |
+| `tests\` · `docs\` | For development (tests and design notes). Not needed to use the kit. |
 | `사용설명서.md` / `.pdf` | Step-by-step **beginner guide** (Korean). |
 | `README.md` / `.pdf` | Korean overview. |
 | `README.en.md` / `GUIDE.en.md` (+ `.pdf`) | This English overview and guide. |
@@ -61,7 +86,7 @@ That's it. The panel guides the rest. If you get stuck, press **[9] Health check
 
 ## 5. Home menu at a glance (`시작하기.bat`)
 
-When you run `시작하기.bat`, this menu appears. Above it you see your **PC state** (Node.js / Railway / login) and a one-line **"what to do now"**.
+When you run the console version (`시작하기.bat --classic`), this menu appears. Above it you see your **PC state** (Node.js / Railway / login) and a one-line **"what to do now"**.
 
 | No. | Menu | Description |
 |---|---|---|
@@ -84,17 +109,18 @@ Pressing **[5]** opens a small Korean menu of the most-used actions (arrow-key s
 
 | No. | Menu | What it does | Safety gate |
 |---|---|---|---|
-| 1 | Init project | Creates a new Railway project for this folder (`railway init`) | — |
-| 2 | Link project | Links this folder to an existing project (`railway link`) | — |
-| 3 | **Deploy** | Publishes this folder **to the internet** (`railway up`) | **YES confirmation** |
-| 4 | Redeploy | Re-publishes the latest (`railway redeploy`) | **YES confirmation** |
+| 1 | Init project | Creates a new Railway project for the app folder (`railway init`) | — |
+| 2 | Link project | Links the app folder to an existing project (`railway link`) | — |
+| 3 | **Deploy** | Publishes the app folder **to the internet** (`railway up`) | **Press 1** |
+| 4 | Redeploy | Re-publishes the latest (`railway redeploy`) | — |
 | 5 | View live logs | Live server logs (`railway logs`) | Stop: Ctrl+C |
 | 6 | Project status | Current link/deploy status (`railway status`) | — |
 | 7 | View variables | List of settings (`railway variables`) | — |
 | 8 | Open all 30 functions | Opens the advanced menu (`RUN.bat`) in a new window | — |
+| 9 | Change app folder | Picks the folder to upload again | — |
 | 0 | Back | Returns home | — |
 
-> **Deploy (3) is hard to undo** (it publishes to the internet), so it asks for uppercase **`YES`** right before running. Pressing Enter cancels.
+> **Deploy (3) publishes to the internet**, so it shows the folder and asks once: **1 = deploy / 2 = cancel**. Nothing to type.
 
 ---
 
@@ -120,14 +146,14 @@ Then it offers **quick fixes**:
 
 ## 8. All 30 functions (`RUN.bat`)
 
-The full menu for advanced users. Open it via home **[5] → [8] Open all 30 functions**, or double-click `RUN.bat`. Each line shows **number · Korean · English**.
+The full menu for advanced users. Press a button on the window's **Features (기능)** screen, or run `RUN.bat --classic`. Each line shows **number · Korean · English**.
 
 **ACCOUNT** — 1 Login (browser) · 2 Login (no browser) · 3 Logout · 4 Show current user
 **VERSION** — 5 Show version · 6 Update
 **PROJECT** — 7 Init new project · 8 Link to project · 9 Unlink · 10 List projects · 11 Project status · 12 Open in browser
-**DEPLOY** — 13 **Deploy (up)** *YES* · 14 **Redeploy** *YES* · 15 **Take down** *YES* · 16 Select service · 17 Add database/plugin
+**DEPLOY** — 13 **Deploy (up)** *1/2* · 14 **Redeploy** · 15 **Take down** *1/2* · 16 Select service · 17 Add database/plugin
 **LOGS + SHELL** — 18 Live logs · 19 Build logs · 20 Open shell · 21 Run command · 22 SSH · 23 Connect to plugin
-**CONFIG** — 24 Variables · 25 Environment · 26 Custom domain · 27 Volumes
+**CONFIG** — 24 Variables · 25 Environment · 26 Custom domain *lists first, then asks 1/2* · 27 Volumes
 **HELP** — 28 Open docs · 29 Help · 30 Run custom command
 - 0 Quit (q / exit / 종료 also work)
 
@@ -140,21 +166,19 @@ The full menu for advanced users. Open it via home **[5] → [8] Open all 30 fun
 ```
 [Download + Unblock]
         ↓
-  Double-click 시작하기.bat
+  Double-click 시작하기.bat → dashboard window
         ↓
-  [1] Install / Update        ← once
+  Install (automatic)              ← once
         ↓
-  [2] Login (browser)         ← once
+  Log in (approve in browser)      ← once
         ↓
-  [5] Common tasks
-        ├─ [1] Init project   or   [2] Link project
-        ├─ [3] Deploy (YES)         ← publish to internet
-        ├─ [5] Live logs            ← verify it works
-        └─ [6] Project status
+  Pick your app folder             ← once
         ↓
-  (stuck?) [9] Health check / troubleshoot
+  Deploy                           ← upload to Railway
         ↓
-  (done?) [6] Remove  ← optional
+  Check logs · make a public address
+        ↓
+  (done?) Remove  ← optional
 ```
 
 ---
@@ -162,25 +186,24 @@ The full menu for advanced users. Open it via home **[5] → [8] Open all 30 fun
 ## 10. By task (install · run · use · remove)
 
 ### Install
-1. `시작하기.bat` → **[1] Install / Update**.
-2. A black English window runs automatically. **Don't close it; wait** (usually 1–10 min).
-3. Success when you see `INSTALLATION COMPLETE` or similar.
-4. No Node.js? The kit tries another method automatically. If it still fails, install LTS from https://nodejs.org and run [1] again.
+1. Double-click `시작하기.bat` or `INSTALL.bat` → the window starts installing. **Don't close it; wait** (usually 1–10 min).
+2. Success when the window says **"설치돼 있어요"** (installed).
+3. No Node.js? The kit tries another method automatically. If it still fails, install LTS from https://nodejs.org and run it again.
 
 ### Run
-- Always start with **`시작하기.bat`** (Korean panel).
-- If the Korean panel won't open, double-click `INSTALL.bat → RUN.bat → UNINSTALL.bat` directly (English) — same result.
+- Always start with **`시작하기.bat`** (dashboard window).
+- If the window cannot open, the black console opens instead. To go straight to the console, add `--classic` after the file name.
 
 ### Use (up to deploy)
-1. **[2] Login** (once).
-2. In your app (code) folder: **[5] → [1] Init project** (or [2] Link).
-3. **[5] → [3] Deploy** → type uppercase `YES` → published to the internet.
-4. **[5] → [5] Live logs** to verify it's running.
+1. **로그인** (log in) button → approve in the browser (once).
+2. **앱 폴더 고르기** (pick app folder) → choose the folder with your code (once).
+3. **배포하기** (deploy), or **새 프로젝트를 만들어 배포** if no project is linked.
+4. Check the **로그** (logs) menu at the top.
 
 ### Remove
-1. `시작하기.bat` → **[6] Remove**.
-2. Review what gets deleted, then type uppercase `DELETE`.
-3. Only the program is removed. **Your code files, Node.js, and your apps on Railway's servers are kept.**
+1. Double-click `UNINSTALL.bat` (or the window's **제거** menu).
+2. Read what gets deleted, then **제거하기 → 제거**. (In the console: press `1`.)
+3. The program, login info, project links, and the remembered app folder are removed. **Your code files, Node.js, and your apps on Railway's servers are kept.**
 
 ---
 
@@ -195,16 +218,16 @@ What the kit runs under the hood. You don't need to memorize these.
 | Logout | `railway logout` | RUN 3 |
 | Who am I | `railway whoami` | Home[3], RUN 4 |
 | Version | `railway --version` | RUN 5 |
-| Update | `railway upgrade` (fallback `npm i -g @railway/cli`) | Home[1], RUN 6 |
+| Update | `npm install -g @railway/cli@latest` (npm) · downloaded binary is replaced with the latest · `scoop update railway` | Window install/update, Home[1], RUN 6 |
 | Init project | `railway init` | [5]→1, RUN 7 |
 | Link project | `railway link` | [5]→2, RUN 8 |
 | Unlink | `railway unlink` | RUN 9 |
 | List projects | `railway list` | Home[4], RUN 10 |
 | Project status | `railway status` | [5]→6, RUN 11 |
 | Open in browser | `railway open` | RUN 12 |
-| **Deploy (up)** | `railway up` | [5]→3, RUN 13 |
-| Redeploy | `railway redeploy` | [5]→4, RUN 14 |
-| Take down | `railway down` | RUN 15 |
+| **Deploy (up)** | window `railway up "<app folder>" --path-as-root --ci` (adds `--new -y` for a new project) · console `railway up . --path-as-root` | Window deploy, [5]→3, RUN 13 |
+| Redeploy | `railway redeploy -y` | Window deploy, [5]→4, RUN 14 |
+| Take down | `railway down -y` (after confirmation) | RUN 15 |
 | Select service | `railway service` | RUN 16 |
 | Add DB/plugin | `railway add` | RUN 17 |
 | Live logs | `railway logs` | [5]→5, RUN 18 |
@@ -215,7 +238,7 @@ What the kit runs under the hood. You don't need to memorize these.
 | Connect plugin | `railway connect` | RUN 23 |
 | Variables | `railway variables` | [5]→7, RUN 24 |
 | Environment | `railway environment` | RUN 25 |
-| Custom domain | `railway domain` | RUN 26 |
+| Public address | `railway domain list` (view) → `railway domain` after confirmation (create) | Window address screen, RUN 26 |
 | Volumes | `railway volume` | RUN 27 |
 | Docs | `railway docs` | RUN 28 |
 | Help | `railway help` | RUN 29 |
@@ -227,7 +250,7 @@ What the kit runs under the hood. You don't need to memorize these.
 
 ## 12. Troubleshooting · error handling
 
-First press **Home [9] Health check** — it usually finds the cause and the fix.
+First look at the four cards on the window's **Home** (in the console: **[9] Health check**).
 
 | Screen / symptom | Cause | Do this |
 |---|---|---|
@@ -236,7 +259,10 @@ First press **Home [9] Health check** — it usually finds the cause and the fix
 | Installed but `railway ... not found` | Current window doesn't know the new program yet | **[9] → [2] Refresh PATH**, or close all windows and rerun `시작하기.bat`. |
 | `Node.js` warning | No Node.js | Leave it; the kit tries another way. Else install **LTS** from https://nodejs.org and rerun [1]. |
 | `The install did not finish` etc. | Internet / antivirus / corporate network block | Check **[9] → Internet**. Turn off antivirus for 10 min and retry. Try a personal network if on a corporate one. |
-| Deploy fails | No project linked / wrong folder | Run **[5]→[1] Init** or **[2] Link** in your app folder first. |
+| Deploy fails | Wrong app folder or build error | Check the app folder shown, then **로그 → 빌드 로그 보기** (build log). |
+| "키트 폴더를 앱 폴더 밖으로 옮겨 주세요" | The kit is inside your app folder | Move the kit elsewhere, or pick another app folder. |
+| "확인 못 함" (could not check) | Internet connection etc. | Check the connection and press **다시 확인**. |
+| The black console opens instead of the window | No Edge/Chrome, or over 30 seconds | Use the console, or run it again. |
 | Wrong number in menu | — | It just returns to the menu. No harm. |
 | Korean panel won't open | PowerShell blocked etc. | Double-click `INSTALL.bat → RUN.bat → UNINSTALL.bat` (English). |
 
@@ -249,7 +275,9 @@ First press **Home [9] Health check** — it usually finds the cause and the fix
 | This kit folder | Wherever you extracted it |
 | Railway CLI (default) | `%APPDATA%\npm\railway.cmd` (npm install) |
 | Railway CLI (fallback) | `%LOCALAPPDATA%\Programs\Railway\railway.exe` (no Node) |
-| Login info (config) | `%USERPROFILE%\.railway\config.json` |
+| Login and project link info | `%USERPROFILE%\.railway\config.json` |
+| Remembered app folder | `%LOCALAPPDATA%\RailwayOneClickKit\settings.json` |
+| Backup made before PATH changes | `%LOCALAPPDATA%\RailwayOneClickKit\backup\` |
 | Install log | `%TEMP%\railway_install.log` |
 | Uninstall log | `%TEMP%\railway_uninstall.log` |
 | Korean guide | `사용설명서.md` / `사용설명서.pdf` |
@@ -268,9 +296,9 @@ First press **Home [9] Health check** — it usually finds the cause and the fix
   - Login info (token) is stored at `%USERPROFILE%\.railway\config.json`. **It is secret — be careful when sharing or screenshotting.**
 - **Build:** **There is no build step.** This kit is a set of scripts that need no compilation — extract and use.
 - **Test (follow along):**
-  1. Double-click `시작하기.bat` → the menu appears in Korean = OK.
-  2. **[9] Health check** → Node.js / Railway / login / internet are shown = OK.
-  3. (Optional) **[1] Install → [2] Login → [5] → [6] Project status** completing = full flow OK.
+  1. Double-click `시작하기.bat` → the dashboard window opens = OK.
+  2. The four cards on Home (install, login, app folder, link) show a state = OK.
+  3. (Optional) install → log in → app folder → deploy completing = full flow OK.
 
 ---
 
@@ -278,9 +306,10 @@ First press **Home [9] Health check** — it usually finds the cause and the fix
 
 - **No administrator (UAC) prompt appears.** The program installs only into your user folder, so admin rights aren't required.
 - Hard-to-undo actions require **confirmation**:
-  - **Deploy / Redeploy** (publish to internet): type uppercase `YES`.
-  - **Take down** (stop a running service): type uppercase `YES`.
-  - **Remove**: type uppercase `DELETE`.
+  - **Deploy**: the folder to be uploaded is shown. Window: the deploy button; console: key `1`.
+  - **Take down** (console): key `1`. **Redeploy** does not ask.
+  - **Public address**: created only after the notice that anyone can open it.
+  - **Remove**: asks once more.
 - **Cost notice:** Railway uses usage-based pricing / free credits. Heavy usage may incur charges — check your https://railway.com dashboard. **This kit itself has no cost.**
 - Login info (`config.json`) and variables may contain **secret values**. Be careful not to expose them in screenshots or shares.
 
@@ -318,5 +347,5 @@ First press **Home [9] Health check** — it usually finds the cause and the fix
 ## 16. Need more help?
 
 - Read the step-by-step **`사용설명서.md`** (Korean) or **`GUIDE.en.md`** (English) first.
-- When stuck: **`시작하기.bat` → [9] Health check**.
+- When stuck: the window's **도움말** (help) menu, or `시작하기.bat --classic` → **[9] Health check**.
 - Official Railway docs: menu **[8] Dashboard** or `RUN.bat` 28 (`railway docs`).
