@@ -312,6 +312,7 @@ The same in words:
 **Which file calls what.** The upper box is your computer and the lower box is the internet.
 
 ```mermaid
+%%{init: {"htmlLabels": false}}%%
 flowchart TD
     subgraph PC["My computer"]
         BAT["4 bat files"]

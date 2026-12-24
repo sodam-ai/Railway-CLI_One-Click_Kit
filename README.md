@@ -312,6 +312,7 @@ flowchart TD
 **어떤 파일이 무엇을 부르는지** 보여 줍니다. 위쪽 상자는 내 컴퓨터, 아래쪽 상자는 인터넷입니다.
 
 ```mermaid
+%%{init: {"htmlLabels": false}}%%
 flowchart TD
     subgraph PC["내 컴퓨터"]
         BAT["bat 파일 4개"]
