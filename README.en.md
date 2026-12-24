@@ -267,7 +267,7 @@ On the **제거** (Remove) screen press **제거하기 → 제거**.
 **The order from first start to deployment.** The next-step button in the window follows it.
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
+%%{init: {"htmlLabels": false}}%%
 flowchart TD
     A["Double-click 시작하기.bat"] --> B{"Railway CLI installed?"}
     B -->|"No"| C["Install"]
@@ -312,15 +312,14 @@ The same in words:
 **Which file calls what.** The upper box is your computer and the lower box is the internet.
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
     subgraph PC["My computer"]
         BAT["4 bat files"]
-        LAUNCH["Open window: launch.ps1"]
-        SERVER["Window server: server.ps1"]
-        UI["Dashboard window: index.html"]
-        MENU["Console menus: start.ps1, RUN.bat"]
-        COMMON["Shared functions: rw-common.ps1"]
+        LAUNCH["Open window<br/>launch.ps1"]
+        SERVER["Window server<br/>server.ps1"]
+        UI["Dashboard window<br/>index.html"]
+        MENU["Console menus<br/>start.ps1, RUN.bat"]
+        COMMON["Shared functions<br/>rw-common.ps1"]
         CLI["Railway CLI"]
         APP["My app folder"]
         STORE["Settings and sign-in files"]

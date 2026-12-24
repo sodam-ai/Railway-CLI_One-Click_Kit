@@ -267,7 +267,7 @@ setx RAILWAY_NO_TELEMETRY 1
 **처음 실행부터 배포까지의 순서.** 창의 **지금 할 일** 버튼이 이 순서를 따라갑니다.
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
+%%{init: {"htmlLabels": false}}%%
 flowchart TD
     A["시작하기.bat 두 번 클릭"] --> B{"Railway CLI 설치됨?"}
     B -->|"아니요"| C["설치"]
@@ -312,15 +312,14 @@ flowchart TD
 **어떤 파일이 무엇을 부르는지** 보여 줍니다. 위쪽 상자는 내 컴퓨터, 아래쪽 상자는 인터넷입니다.
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
     subgraph PC["내 컴퓨터"]
         BAT["bat 파일 4개"]
-        LAUNCH["창 열기: launch.ps1"]
-        SERVER["창 서버: server.ps1"]
-        UI["대시보드 창: index.html"]
-        MENU["검은 창 메뉴: start.ps1, RUN.bat"]
-        COMMON["공용 기능: rw-common.ps1"]
+        LAUNCH["창 열기<br/>launch.ps1"]
+        SERVER["창 서버<br/>server.ps1"]
+        UI["대시보드 창<br/>index.html"]
+        MENU["검은 창 메뉴<br/>start.ps1, RUN.bat"]
+        COMMON["공용 기능<br/>rw-common.ps1"]
         CLI["Railway CLI"]
         APP["내 앱 폴더"]
         STORE["설정과 로그인 정보 파일"]
